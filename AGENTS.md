@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+
+- Keep countdown calculations in `src/lib/timer.ts` and prompt content in `src/lib/prompts.ts`; the route should only compose the workspace so timing rules stay independently testable.
+- Keep audio and fullscreen browser APIs inside user handlers or effects in the Pitch Sprint component; the app is server-rendered and must not read browser globals at module scope.
