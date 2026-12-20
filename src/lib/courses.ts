@@ -528,7 +528,12 @@ export function normalizeSearchText(value: string) {
 
 export function filterCourses(
   courses: Course[],
-  options: { query?: string; category?: string; minRating?: number },
+  options: {
+    query?: string;
+    category?: string;
+    minRating?: number;
+    getLocalizedSearchText?: (course: Course) => string;
+  },
 ) {
   const query = normalizeSearchText(options.query ?? "");
   const category = options.category ?? "Todas";
@@ -536,7 +541,14 @@ export function filterCourses(
 
   return courses.filter((course) => {
     const searchable = normalizeSearchText(
-      [course.title, course.platform, course.instructor, course.category, course.level].join(" "),
+      [
+        course.title,
+        course.platform,
+        course.instructor,
+        course.category,
+        course.level,
+        options.getLocalizedSearchText?.(course) ?? "",
+      ].join(" "),
     );
     const matchesQuery = query.length === 0 || searchable.includes(query);
     const matchesCategory = category === "Todas" || course.category === category;

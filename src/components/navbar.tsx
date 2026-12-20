@@ -2,8 +2,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { BookOpenCheck, Plus, Search } from "lucide-react";
 
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProfileDialog } from "@/components/profile-dialog";
 import { useCourseRate } from "@/lib/course-rate-context";
+import { useLanguage } from "@/lib/language-context";
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -11,6 +13,7 @@ export function Navbar() {
   const urlQuery = "q" in search && typeof search.q === "string" ? search.q : "";
   const [query, setQuery] = useState(urlQuery);
   const { openReviewComposer } = useCourseRate();
+  const { copy } = useLanguage();
 
   useEffect(() => {
     setQuery(urlQuery);
@@ -26,13 +29,13 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
       <nav
         className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8"
-        aria-label="Navegación principal"
+        aria-label={copy.nav.main}
       >
-        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="CourseRate, inicio">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={copy.nav.home}>
           <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-glow">
             <BookOpenCheck className="size-5" strokeWidth={2.2} aria-hidden="true" />
           </span>
-          <span className="font-display text-lg font-bold tracking-tight text-foreground">
+          <span className="hidden font-display text-lg font-bold tracking-tight text-foreground min-[420px]:inline">
             Course<span className="text-primary">Rate</span>
           </span>
         </Link>
@@ -42,7 +45,7 @@ export function Navbar() {
           className="order-3 w-full md:order-2 md:mx-auto md:w-auto md:flex-1"
         >
           <label htmlFor="global-course-search" className="sr-only">
-            Buscar cursos, instructores o plataformas
+            {copy.nav.searchLabel}
           </label>
           <div className="relative mx-auto max-w-xl">
             <Search
@@ -54,13 +57,13 @@ export function Navbar() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Busca un curso, instructor o plataforma…"
+              placeholder={copy.nav.searchPlaceholder}
               className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-12 text-sm text-foreground shadow-sm outline-hidden transition placeholder:text-muted-foreground/70 focus:border-primary/60 focus:ring-3 focus:ring-primary/10"
             />
             <button
               type="submit"
               className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-              aria-label="Buscar"
+              aria-label={copy.nav.search}
             >
               <Search className="size-3.5" aria-hidden="true" />
             </button>
@@ -68,14 +71,15 @@ export function Navbar() {
         </form>
 
         <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-3 md:ml-0">
+          <LanguageSwitcher />
           <button
             type="button"
             onClick={() => openReviewComposer()}
             className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
-            aria-label="Escribir reseña"
+            aria-label={copy.nav.writeReview}
           >
             <Plus className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">Escribir reseña</span>
+            <span className="hidden lg:inline">{copy.nav.writeReview}</span>
           </button>
           <ProfileDialog />
         </div>

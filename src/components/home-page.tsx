@@ -12,9 +12,11 @@ import {
 } from "@/components/ui/select";
 import { COURSE_CATEGORIES, filterCourses } from "@/lib/courses";
 import { useCourseRate } from "@/lib/course-rate-context";
+import { useLanguage } from "@/lib/language-context";
+import { getCourseSearchText } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
-const FILTER_CATEGORIES = ["Todas", ...COURSE_CATEGORIES];
+const FILTER_CATEGORIES = ["Todas", ...COURSE_CATEGORIES] as const;
 
 export function HomePage({
   query,
@@ -27,12 +29,14 @@ export function HomePage({
 }) {
   const navigate = useNavigate({ from: "/" });
   const { courses, reviews, openReviewComposer } = useCourseRate();
+  const { copy, language } = useLanguage();
   const activeCategory = FILTER_CATEGORIES.find((item) => item === category) ?? "Todas";
   const minRating = Number.isFinite(rawMinRating) ? Math.max(0, Math.min(5, rawMinRating)) : 0;
   const filteredCourses = filterCourses(courses, {
     query,
     category: activeCategory,
     minRating,
+    getLocalizedSearchText: (course) => getCourseSearchText(course, language),
   }).sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
   const filteredCourseIds = new Set(filteredCourses.map((course) => course.id));
   const recentReviews = reviews
@@ -83,17 +87,16 @@ export function HomePage({
           <div className="animate-enter">
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/8 px-3 py-1.5 text-xs font-medium text-primary">
               <Sparkles className="size-3.5" aria-hidden="true" />
-              Opiniones de alumnos, no anuncios
+              {copy.home.badge}
             </div>
             <h1 className="mt-5 max-w-3xl text-balance font-display text-4xl font-bold leading-[1.08] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-6xl">
-              Descubre si ese curso <span className="text-primary">realmente vale la pena.</span>
+              {copy.home.titleStart} <span className="text-primary">{copy.home.titleAccent}</span>
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Reseñas honestas de tecnología y educación online. Compara contenido, actualización y
-              precio antes de invertir tu tiempo.
+              {copy.home.description}
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-2" aria-label="Filtrar por categoría">
+            <div className="mt-7 flex flex-wrap gap-2" aria-label={copy.home.categoryFilter}>
               {FILTER_CATEGORIES.map((item) => (
                 <button
                   key={item}
@@ -107,7 +110,7 @@ export function HomePage({
                       : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
                   )}
                 >
-                  {item}
+                  {item === "Todas" ? copy.categories.all : copy.categories[item]}
                 </button>
               ))}
             </div>
@@ -115,17 +118,13 @@ export function HomePage({
 
           <aside className="animate-enter-delay rounded-2xl border border-border bg-card/85 p-6 shadow-panel backdrop-blur-sm">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              La regla de la casa
+              {copy.home.houseRule}
             </p>
             <h2 className="mt-3 font-display text-xl font-semibold tracking-tight">
-              Elegir mejor empieza con contexto.
+              {copy.home.houseTitle}
             </h2>
             <ul className="mt-5 space-y-4">
-              {[
-                "Experiencias con nivel y estado del curso.",
-                "Pros y contras, sin valoraciones vacías.",
-                "Opiniones anónimas cuando lo prefieras.",
-              ].map((item) => (
+              {copy.home.rules.map((item) => (
                 <li
                   key={item}
                   className="flex items-start gap-3 text-sm leading-6 text-muted-foreground"
@@ -140,13 +139,13 @@ export function HomePage({
             <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border pt-5">
               <div>
                 <p className="font-display text-2xl font-bold text-foreground">{courses.length}</p>
-                <p className="text-xs text-muted-foreground">cursos destacados</p>
+                <p className="text-xs text-muted-foreground">{copy.home.featuredCourses}</p>
               </div>
               <div>
                 <p className="font-display text-2xl font-bold text-foreground">
                   {(totalReviews / 1000).toFixed(1)}k
                 </p>
-                <p className="text-xs text-muted-foreground">reseñas contadas</p>
+                <p className="text-xs text-muted-foreground">{copy.home.countedReviews}</p>
               </div>
             </div>
           </aside>
@@ -158,18 +157,18 @@ export function HomePage({
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                Explora con confianza
+                {copy.home.explore}
               </p>
               <h2
                 id="top-courses-heading"
                 className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl"
               >
-                {hasFilters ? "Resultados para ti" : "Cursos mejor calificados"}
+                {hasFilters ? copy.home.filteredCourses : copy.home.topCourses}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 {filteredCourses.length}{" "}
-                {filteredCourses.length === 1 ? "curso encontrado" : "cursos encontrados"}
-                {query.trim() ? ` para “${query.trim()}”` : ""}
+                {filteredCourses.length === 1 ? copy.home.oneCourse : copy.home.manyCourses}
+                {query.trim() ? ` ${copy.home.forQuery.replace("{query}", query.trim())}` : ""}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -177,15 +176,15 @@ export function HomePage({
               <Select value={String(minRating)} onValueChange={handleRating}>
                 <SelectTrigger
                   className="h-10 w-48 rounded-xl bg-card"
-                  aria-label="Filtrar por estrellas"
+                  aria-label={copy.home.starFilter}
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">Todas las estrellas</SelectItem>
-                  <SelectItem value="4.5">4,5 estrellas o más</SelectItem>
-                  <SelectItem value="4">4 estrellas o más</SelectItem>
-                  <SelectItem value="3">3 estrellas o más</SelectItem>
+                  <SelectItem value="0">{copy.home.allStars}</SelectItem>
+                  <SelectItem value="4.5">{copy.home.stars45}</SelectItem>
+                  <SelectItem value="4">{copy.home.stars4}</SelectItem>
+                  <SelectItem value="3">{copy.home.stars3}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -200,9 +199,9 @@ export function HomePage({
           ) : (
             <div className="mt-7 rounded-2xl border border-dashed border-border bg-card/50 px-6 py-14 text-center">
               <SearchX className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-              <h3 className="mt-4 font-display text-lg font-semibold">No encontramos ese curso</h3>
+              <h3 className="mt-4 font-display text-lg font-semibold">{copy.home.noCourses}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                Prueba otra búsqueda, quita algún filtro o sé la primera persona en reseñarlo.
+                {copy.home.noCoursesDescription}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button
@@ -210,14 +209,14 @@ export function HomePage({
                   onClick={clearFilters}
                   className="rounded-xl border border-border px-4 py-2.5 text-sm font-medium transition-colors hover:bg-muted"
                 >
-                  Limpiar filtros
+                  {copy.home.clearFilters}
                 </button>
                 <button
                   type="button"
                   onClick={() => openReviewComposer()}
                   className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
                 >
-                  Añadir una reseña <ArrowRight className="size-4" aria-hidden="true" />
+                  {copy.home.addReview} <ArrowRight className="size-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -229,17 +228,17 @@ export function HomePage({
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-                  La comunidad opina
+                  {copy.home.community}
                 </p>
                 <h2
                   id="recent-reviews-heading"
                   className="mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl"
                 >
-                  Reseñas recientes
+                  {copy.home.recentReviews}
                 </h2>
               </div>
               <p className="hidden text-sm text-muted-foreground sm:block">
-                Experiencias sin filtros comerciales
+                {copy.home.communityNote}
               </p>
             </div>
             <div className="mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">

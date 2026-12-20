@@ -1,5 +1,6 @@
 import { Star } from "lucide-react";
 
+import { useLanguage } from "@/lib/language-context";
 import { cn } from "@/lib/utils";
 
 interface StarRatingProps {
@@ -15,13 +16,14 @@ const sizeClasses = {
 };
 
 export function StarRating({ value, size = "md", className }: StarRatingProps) {
+  const { copy } = useLanguage();
   const percentage = Math.max(0, Math.min(100, (value / 5) * 100));
 
   return (
     <span
       className={cn("relative inline-flex shrink-0", className)}
       role="img"
-      aria-label={`${value.toFixed(1)} de 5 estrellas`}
+      aria-label={copy.common.ratingLabel.replace("{value}", value.toFixed(1))}
     >
       <span className="flex text-muted-foreground/25" aria-hidden="true">
         {[1, 2, 3, 4, 5].map((star) => (

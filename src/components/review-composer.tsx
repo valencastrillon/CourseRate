@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/select";
 import { COURSE_CATEGORIES, type CourseCategory, type ReviewStatus } from "@/lib/courses";
 import { useCourseRate } from "@/lib/course-rate-context";
+import { useLanguage } from "@/lib/language-context";
+import { getCourseInstructor, getCourseTitle } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
 const fieldClassName =
@@ -33,6 +35,7 @@ export function ReviewComposer() {
   const { courses, isComposerOpen, composerCourseId, closeReviewComposer, addReview } =
     useCourseRate();
   const selectedCourse = courses.find((course) => course.id === composerCourseId);
+  const { copy, language } = useLanguage();
   const [courseName, setCourseName] = useState("");
   const [platform, setPlatform] = useState("");
   const [instructor, setInstructor] = useState("");
@@ -46,25 +49,27 @@ export function ReviewComposer() {
   useEffect(() => {
     if (!isComposerOpen) return;
     formRef.current?.reset();
-    setCourseName(selectedCourse?.title ?? "");
+    setCourseName(selectedCourse ? getCourseTitle(selectedCourse, language) : "");
     setPlatform(selectedCourse?.platform ?? "");
-    setInstructor(selectedCourse?.instructor ?? "");
+    setInstructor(selectedCourse ? getCourseInstructor(selectedCourse, language) : "");
     setCategory(selectedCourse?.category ?? "Programación");
     setRating(0);
     setHoveredRating(0);
     setStatus("Completado");
     setAnonymous(false);
     setRatingError(false);
-  }, [isComposerOpen, selectedCourse]);
+  }, [isComposerOpen, selectedCourse, language]);
 
   function handleCourseNameChange(value: string) {
     setCourseName(value);
     const matchingCourse = courses.find(
-      (course) => course.title.toLowerCase() === value.trim().toLowerCase(),
+      (course) =>
+        course.title.toLowerCase() === value.trim().toLowerCase() ||
+        getCourseTitle(course, language).toLowerCase() === value.trim().toLowerCase(),
     );
     if (matchingCourse) {
       setPlatform(matchingCourse.platform);
-      setInstructor(matchingCourse.instructor);
+      setInstructor(getCourseInstructor(matchingCourse, language));
       setCategory(matchingCourse.category);
     }
   }
@@ -77,11 +82,16 @@ export function ReviewComposer() {
     }
 
     const formData = new FormData(event.currentTarget);
+    const matchingCourse = courses.find(
+      (course) =>
+        course.title.toLowerCase() === courseName.trim().toLowerCase() ||
+        getCourseTitle(course, language).toLowerCase() === courseName.trim().toLowerCase(),
+    );
     const courseId = addReview({
-      courseName,
-      platform,
-      instructor,
-      category,
+      courseName: matchingCourse?.title ?? courseName,
+      platform: matchingCourse?.platform ?? platform,
+      instructor: matchingCourse?.instructor ?? instructor,
+      category: matchingCourse?.category ?? category,
       courseUrl: String(formData.get("courseUrl") ?? ""),
       rating,
       status,
@@ -93,8 +103,8 @@ export function ReviewComposer() {
     });
 
     closeReviewComposer();
-    toast.success("Reseña publicada", {
-      description: "Tu opinión ya forma parte de la comunidad.",
+    toast.success(copy.composer.published, {
+      description: copy.composer.publishedDescription,
     });
     navigate({ to: "/cursos/$courseId", params: { courseId } });
   }
@@ -108,12 +118,15 @@ export function ReviewComposer() {
         if (!open) closeReviewComposer();
       }}
     >
-      <DialogContent className="max-h-[92vh] max-w-2xl gap-0 overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-panel">
+      <DialogContent
+        className="max-h-[92vh] max-w-2xl gap-0 overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-panel"
+        closeLabel={copy.common.close}
+      >
         <div className="border-b border-border px-6 py-5 pr-12 sm:px-7">
           <DialogHeader>
-            <DialogTitle className="font-display text-xl">Escribe tu reseña</DialogTitle>
+            <DialogTitle className="font-display text-xl">{copy.composer.title}</DialogTitle>
             <DialogDescription className="mt-1 leading-5">
-              Comparte lo que te habría gustado saber antes de inscribirte.
+              {copy.composer.description}
             </DialogDescription>
           </DialogHeader>
         </div>
@@ -121,68 +134,72 @@ export function ReviewComposer() {
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 px-6 py-6 sm:px-7">
           <section aria-labelledby="review-course-heading">
             <h3 id="review-course-heading" className="text-sm font-semibold text-foreground">
-              Sobre el curso
+              {copy.composer.aboutCourse}
             </h3>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-muted-foreground sm:col-span-2">
-                Nombre del curso <span className="text-primary">*</span>
+                {copy.composer.courseName} <span className="text-primary">*</span>
                 <input
                   required
                   value={courseName}
                   onChange={(event) => handleCourseNameChange(event.target.value)}
                   readOnly={Boolean(selectedCourse)}
                   list="course-suggestions"
-                  placeholder="Ej. React desde cero"
+                  placeholder={copy.composer.courseNamePlaceholder}
                   className={fieldClassName}
                 />
                 <datalist id="course-suggestions">
                   {courses.map((course) => (
-                    <option key={course.id} value={course.title} />
+                    <option key={course.id} value={getCourseTitle(course, language)} />
                   ))}
                 </datalist>
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                Plataforma <span className="text-primary">*</span>
+                {copy.composer.platform} <span className="text-primary">*</span>
                 <input
                   required
                   value={platform}
                   onChange={(event) => setPlatform(event.target.value)}
                   readOnly={Boolean(selectedCourse)}
-                  placeholder="Ej. Udemy"
+                  placeholder={copy.composer.platformPlaceholder}
                   className={fieldClassName}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                Instructor
+                {copy.composer.instructor}
                 <input
                   value={instructor}
                   onChange={(event) => setInstructor(event.target.value)}
                   readOnly={Boolean(selectedCourse)}
-                  placeholder="Nombre o escuela"
+                  placeholder={copy.composer.instructorPlaceholder}
                   className={fieldClassName}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                Categoría
+                {copy.composer.category}
                 <Select
                   value={category}
                   onValueChange={(value) => setCategory(value as CourseCategory)}
                   disabled={Boolean(selectedCourse)}
                 >
-                  <SelectTrigger className={fieldClassName} aria-label="Categoría del curso">
+                  <SelectTrigger
+                    className={fieldClassName}
+                    aria-label={copy.composer.categoryLabel}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {COURSE_CATEGORIES.map((item) => (
                       <SelectItem key={item} value={item}>
-                        {item}
+                        {copy.categories[item]}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                Enlace del curso <span className="font-normal">(opcional)</span>
+                {copy.composer.courseUrl}{" "}
+                <span className="font-normal">{copy.composer.optional}</span>
                 <input
                   name="courseUrl"
                   type="url"
@@ -200,18 +217,18 @@ export function ReviewComposer() {
             className="border-t border-border pt-6"
           >
             <h3 id="review-experience-heading" className="text-sm font-semibold text-foreground">
-              Tu experiencia
+              {copy.composer.experience}
             </h3>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
-                  Calificación general <span className="text-primary">*</span>
+                  {copy.composer.overallRating} <span className="text-primary">*</span>
                 </p>
                 <div
                   className="mt-2 flex items-center gap-1"
                   onMouseLeave={() => setHoveredRating(0)}
                   role="group"
-                  aria-label="Calificación general"
+                  aria-label={copy.composer.overallRating}
                 >
                   {[1, 2, 3, 4, 5].map((value) => (
                     <button
@@ -224,7 +241,12 @@ export function ReviewComposer() {
                         setRating(value);
                         setRatingError(false);
                       }}
-                      aria-label={`Calificar con ${value} ${value === 1 ? "estrella" : "estrellas"}`}
+                      aria-label={copy.composer.rateWith
+                        .replace("{value}", String(value))
+                        .replace(
+                          "{stars}",
+                          value === 1 ? copy.composer.oneStar : copy.composer.manyStars,
+                        )}
                       aria-pressed={rating === value}
                       className="grid size-9 place-items-center rounded-lg transition-colors hover:bg-muted"
                     >
@@ -243,16 +265,18 @@ export function ReviewComposer() {
                 </div>
                 {ratingError ? (
                   <p className="mt-1 text-xs text-warning" role="alert">
-                    Selecciona una puntuación de 1 a 5 estrellas.
+                    {copy.composer.ratingError}
                   </p>
                 ) : null}
               </div>
               <div>
-                <p className="text-xs font-medium text-muted-foreground">Estado del curso</p>
+                <p className="text-xs font-medium text-muted-foreground">
+                  {copy.composer.courseStatus}
+                </p>
                 <div
                   className="mt-2 grid grid-cols-3 rounded-xl bg-background p-1"
                   role="group"
-                  aria-label="Estado del curso"
+                  aria-label={copy.composer.courseStatus}
                 >
                   {(["Completado", "En curso", "Abandonado"] as const).map((item) => (
                     <button
@@ -267,7 +291,7 @@ export function ReviewComposer() {
                           : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {item}
+                      {copy.statuses[item]}
                     </button>
                   ))}
                 </div>
@@ -276,33 +300,33 @@ export function ReviewComposer() {
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-muted-foreground">
-                Pros · Lo mejor <span className="text-primary">*</span>
+                {copy.composer.prosLabel} <span className="text-primary">*</span>
                 <textarea
                   required
                   minLength={10}
                   name="pros"
-                  placeholder="¿Qué hace especialmente bien?"
+                  placeholder={copy.composer.prosPlaceholder}
                   className={textAreaClassName}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                Contras · Qué falta <span className="text-primary">*</span>
+                {copy.composer.consLabel} <span className="text-primary">*</span>
                 <textarea
                   required
                   minLength={10}
                   name="cons"
-                  placeholder="¿Qué mejorarías o qué esperabas encontrar?"
+                  placeholder={copy.composer.consPlaceholder}
                   className={textAreaClassName}
                 />
               </label>
             </div>
             <label className="mt-4 block text-xs font-medium text-muted-foreground">
-              Comentario general <span className="text-primary">*</span>
+              {copy.composer.commentLabel} <span className="text-primary">*</span>
               <textarea
                 required
                 minLength={20}
                 name="comment"
-                placeholder="Resume tu experiencia y a quién recomendarías este curso…"
+                placeholder={copy.composer.commentPlaceholder}
                 className={cn(textAreaClassName, "min-h-28")}
               />
             </label>
@@ -314,23 +338,24 @@ export function ReviewComposer() {
                 checked={anonymous}
                 onCheckedChange={(checked) => setAnonymous(checked === true)}
                 className="mt-0.5"
-                aria-label="Publicar de forma anónima"
+                aria-label={copy.composer.anonymous}
               />
               <span>
                 <span className="block text-sm font-medium text-foreground">
-                  Publicar de forma anónima
+                  {copy.composer.anonymous}
                 </span>
                 <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                  Tu nombre no aparecerá junto a la reseña.
+                  {copy.composer.anonymousDescription}
                 </span>
               </span>
             </label>
             {!anonymous ? (
               <label className="mt-4 block text-xs font-medium text-muted-foreground">
-                Tu nombre <span className="font-normal">(opcional)</span>
+                {copy.composer.yourName}{" "}
+                <span className="font-normal">{copy.composer.optional}</span>
                 <input
                   name="author"
-                  placeholder="Cómo quieres aparecer"
+                  placeholder={copy.composer.namePlaceholder}
                   className={fieldClassName}
                 />
               </label>
@@ -339,14 +364,14 @@ export function ReviewComposer() {
 
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-4 text-muted-foreground">
-              Se guardará durante esta sesión. Sin registro.
+              {copy.composer.sessionNote}
             </p>
             <button
               type="submit"
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-glow transition-colors hover:bg-primary-hover"
             >
               <Send className="size-4" aria-hidden="true" />
-              Publicar reseña
+              {copy.composer.publish}
             </button>
           </div>
         </form>

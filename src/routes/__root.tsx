@@ -14,27 +14,31 @@ import { BookOpenCheck } from "lucide-react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CourseRateProvider } from "@/components/course-rate-provider";
+import { LanguageProvider } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { ReviewComposer } from "@/components/review-composer";
 import { Toaster } from "@/components/ui/sonner";
+import { useLanguage } from "@/lib/language-context";
 
 function NotFoundComponent() {
+  const { copy } = useLanguage();
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <BookOpenCheck className="mx-auto size-10 text-primary" aria-hidden="true" />
         <h1 className="mt-5 font-display text-5xl font-bold text-foreground">404</h1>
         <h2 className="mt-3 font-display text-xl font-semibold text-foreground">
-          Página no encontrada
+          {copy.root.notFoundTitle}
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          La página que buscas no existe o ha cambiado de dirección.
+          {copy.root.notFoundDescription}
         </p>
         <Link
           to="/"
           className="mt-6 inline-flex items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
         >
-          Volver al inicio
+          {copy.root.backHome}
         </Link>
       </div>
     </div>
@@ -44,6 +48,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const { copy } = useLanguage();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -52,11 +57,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="font-display text-xl font-semibold tracking-tight text-foreground">
-          Esta página no pudo cargarse
+          {copy.root.errorTitle}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Algo salió mal. Puedes intentarlo de nuevo o volver al catálogo.
-        </p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.root.errorDescription}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -65,13 +68,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
           >
-            Intentar de nuevo
+            {copy.root.retry}
           </button>
           <Link
             to="/"
             className="rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
           >
-            Volver al inicio
+            {copy.root.backHome}
           </Link>
         </div>
       </div>
@@ -106,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -122,7 +125,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <LanguageProvider>{children}</LanguageProvider>
         <Scripts />
       </body>
     </html>
@@ -131,6 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const { copy } = useLanguage();
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -144,10 +148,8 @@ function RootComponent() {
                 <BookOpenCheck className="size-4 text-primary" aria-hidden="true" />
                 Course<span className="-ml-2 text-primary">Rate</span>
               </Link>
-              <p className="text-xs leading-5 text-muted-foreground">
-                Decisiones de aprendizaje con contexto, no con publicidad.
-              </p>
-              <p className="text-xs text-muted-foreground">Hecho para aprender mejor.</p>
+              <p className="text-xs leading-5 text-muted-foreground">{copy.root.footerTagline}</p>
+              <p className="text-xs text-muted-foreground">{copy.root.footerNote}</p>
             </div>
           </footer>
         </div>

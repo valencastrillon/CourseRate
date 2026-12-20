@@ -35,3 +35,4 @@ use the editor.
 
 - Keep course fixtures, catalog filtering, and rating calculations in `src/lib/courses.ts`; routes only parse navigation state and compose page components so review rules stay independently testable.
 - Keep the session-only catalog and review state in `CourseRateProvider`; do not add persistence or authentication until the product requirements move beyond the local React-state prototype.
+- Keep interface copy and fixture translations in `src/lib/translations.ts`; components use `useLanguage`, while canonical Spanish fixture values stay unchanged so filtering and review calculations remain language-independent.
