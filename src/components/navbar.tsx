@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
-import logo from "@/assets/courserate-logo.asset.json";
+import logo from "@/assets/courserate-review-logo.asset.json";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProfileDialog } from "@/components/profile-dialog";

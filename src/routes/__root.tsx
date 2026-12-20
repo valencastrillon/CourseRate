@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { BookOpenCheck } from "lucide-react";
-import logo from "@/assets/courserate-logo.asset.json";
+import logo from "@/assets/courserate-review-logo.asset.json";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
