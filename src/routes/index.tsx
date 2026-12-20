@@ -1,20 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
-import { PitchSprint } from "@/components/pitch-sprint";
+import { HomePage } from "@/components/home-page";
+
+const courseSearchSchema = z.object({
+  q: z.string().optional(),
+  categoria: z.string().optional(),
+  estrellas: z.coerce.number().optional(),
+});
 
 export const Route = createFileRoute("/")({
+  validateSearch: courseSearchSchema,
   head: () => ({
     meta: [
-      { title: "Pitch Sprint — Game Jam Pitch Timer" },
+      { title: "CourseRate — Reseñas de cursos de tecnología" },
       {
         name: "description",
         content:
-          "A clean game-jam pitch timer with creative prompt cards, custom rounds, and halfway, ten-second, and time-up alerts.",
+          "Descubre reseñas honestas de cursos de programación, datos, IA, cloud y diseño antes de inscribirte.",
       },
-      { property: "og:title", content: "Pitch Sprint — Game Jam Pitch Timer" },
+      { property: "og:title", content: "CourseRate — Reseñas de cursos de tecnología" },
       {
         property: "og:description",
-        content: "One prompt. One timer. Run a sharper game-jam pitch round with Pitch Sprint.",
+        content: "Compara contenido, actualización y precio con opiniones reales de la comunidad.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -24,5 +32,12 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <PitchSprint />;
+  const search = Route.useSearch();
+  return (
+    <HomePage
+      query={search.q ?? ""}
+      category={search.categoria ?? "Todas"}
+      minRating={search.estrellas ?? 0}
+    />
+  );
 }

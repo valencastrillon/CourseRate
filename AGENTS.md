@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,10 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Architecture
 
-- Keep countdown calculations in `src/lib/timer.ts` and prompt content in `src/lib/prompts.ts`; the route should only compose the workspace so timing rules stay independently testable.
-- Keep audio and fullscreen browser APIs inside user handlers or effects in the Pitch Sprint component; the app is server-rendered and must not read browser globals at module scope.
+- Keep course fixtures, catalog filtering, and rating calculations in `src/lib/courses.ts`; routes only parse navigation state and compose page components so review rules stay independently testable.
+- Keep the session-only catalog and review state in `CourseRateProvider`; do not add persistence or authentication until the product requirements move beyond the local React-state prototype.
