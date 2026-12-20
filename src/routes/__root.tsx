@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { BookOpenCheck } from "lucide-react";
+import logo from "@/assets/courserate-logo.asset.json";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -109,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -145,7 +146,14 @@ function RootComponent() {
           <footer className="border-t border-border">
             <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
               <Link to="/" className="flex items-center gap-2 font-display font-bold">
-                <BookOpenCheck className="size-4 text-primary" aria-hidden="true" />
+                <img
+                  src={logo.url}
+                  alt=""
+                  width={24}
+                  height={24}
+                  loading="lazy"
+                  className="size-6 shrink-0 object-contain"
+                />
                 Course<span className="-ml-2 text-primary">Rate</span>
               </Link>
               <p className="text-xs leading-5 text-muted-foreground">{copy.root.footerTagline}</p>

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { BookOpenCheck, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import logo from "@/assets/courserate-logo.asset.json";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProfileDialog } from "@/components/profile-dialog";
@@ -32,9 +33,13 @@ export function Navbar() {
         aria-label={copy.nav.main}
       >
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={copy.nav.home}>
-          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground shadow-glow">
-            <BookOpenCheck className="size-5" strokeWidth={2.2} aria-hidden="true" />
-          </span>
+          <img
+            src={logo.url}
+            alt=""
+            width={36}
+            height={36}
+            className="size-9 shrink-0 object-contain"
+          />
           <span className="hidden font-display text-lg font-bold tracking-tight text-foreground min-[420px]:inline">
             Course<span className="text-primary">Rate</span>
           </span>
