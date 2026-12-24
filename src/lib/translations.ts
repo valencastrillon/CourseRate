@@ -4,7 +4,7 @@ export type Language = "es" | "en";
 
 const es = {
   personal: {
-    admin: "Administradora",
+    admin: "Admin",
     access: "Acceso de administradora",
     password: "Contraseña privada",
     signIn: "Entrar",
