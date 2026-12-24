@@ -13,7 +13,6 @@ import { BookOpenCheck } from "lucide-react";
 import logo from "@/assets/courserate-review-logo.asset.json";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CourseRateProvider } from "@/components/course-rate-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
@@ -52,7 +51,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const { copy } = useLanguage();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
