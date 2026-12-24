@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { Plus, Search } from "lucide-react";
-import logo from "@/assets/courserate-review-logo.asset.json";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProfileDialog } from "@/components/profile-dialog";
@@ -34,7 +33,7 @@ export function Navbar() {
       >
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={copy.nav.home}>
           <img
-            src={logo.url}
+            src="/favicon.png"
             alt=""
             width={36}
             height={36}

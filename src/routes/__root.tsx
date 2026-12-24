@@ -10,7 +10,6 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { BookOpenCheck } from "lucide-react";
-import logo from "@/assets/courserate-review-logo.asset.json";
 
 import appCss from "../styles.css?url";
 import { CourseRateProvider } from "@/components/course-rate-provider";
@@ -148,7 +147,7 @@ function RootComponent() {
             <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
               <Link to="/" className="flex items-center gap-2 font-display font-bold">
                 <img
-                  src={logo.url}
+                  src="/favicon.png"
                   alt=""
                   width={24}
                   height={24}
