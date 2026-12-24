@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, SearchX, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowRight, Check, SearchX, Sparkles } from "lucide-react";
 
 import { CourseCard } from "@/components/course-card";
 import { ReviewCard } from "@/components/review-card";
@@ -176,7 +176,6 @@ export function HomePage({
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <SlidersHorizontal className="size-4 text-muted-foreground" aria-hidden="true" />
               <Select value={String(minRating)} onValueChange={handleRating}>
                 <SelectTrigger
                   className="h-10 w-48 rounded-xl bg-card"
