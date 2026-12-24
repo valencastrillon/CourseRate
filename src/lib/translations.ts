@@ -3,6 +3,44 @@ import type { Course, CourseCategory, Review, ReviewStatus } from "@/lib/courses
 export type Language = "es" | "en";
 
 const es = {
+  personal: {
+    admin: "Administradora",
+    access: "Acceso de administradora",
+    password: "Contraseña privada",
+    signIn: "Entrar",
+    signOut: "Cerrar sesión",
+    loginDescription: "Solo la administradora puede crear, modificar y calificar cursos.",
+    loginError: "No se pudo entrar. Comprueba tu contraseña.",
+    attempts: "Demasiados intentos. Inténtalo más tarde.",
+    setup: "Configura una contraseña de al menos 12 caracteres.",
+    myRating: "Calificación de la administradora",
+    unrated: "Sin calificar",
+    example: "Ejemplo",
+    exampleNote: "Curso y nota de ejemplo; no representan una experiencia de la administradora.",
+    add: "Añadir curso",
+    edit: "Editar curso",
+    delete: "Borrar curso",
+    deleteTitle: "¿Borrar este curso?",
+    deleteDescription:
+      "Se borrarán el curso, su calificación y todos sus comentarios. No se puede deshacer.",
+    cancel: "Cancelar",
+    error: "No se pudo guardar. Inténtalo de nuevo.",
+    comments: "Comentarios",
+    comment: "Comentar",
+    commentTitle: "Deja un comentario",
+    commentDescription:
+      "Puedes comentar con tu nombre o de forma anónima. Los comentarios no cambian la calificación.",
+    commentLabel: "Tu comentario",
+    publishComment: "Publicar comentario",
+    commentPublished: "Comentario publicado",
+    emptyComments: "Todavía no hay comentarios. Puedes dejar el primero.",
+    more: "Cargar más",
+    saved: "Curso guardado",
+    save: "Guardar curso",
+    ownerNote: "Tu calificación reemplaza la anterior; no es un promedio de visitantes.",
+    ownerReview: "Experiencia de la administradora",
+    noVerdict: "Aún no hay una experiencia personal para este curso.",
+  },
   categories: {
     all: "Todas",
     Programación: "Programación",
@@ -51,17 +89,17 @@ const es = {
     writeReview: "Escribir reseña",
   },
   home: {
-    badge: "Opiniones de alumnos, no anuncios",
+    badge: "Mi diario de cursos",
     titleStart: "Descubre si ese curso",
     titleAccent: "realmente vale la pena.",
     description:
-      "Reseñas honestas de tecnología y educación online. Compara contenido, actualización y precio antes de invertir tu tiempo.",
+      "Cursos que veo, mis calificaciones y experiencias. Tú puedes participar dejando un comentario, con tu nombre o de forma anónima.",
     categoryFilter: "Filtrar por categoría",
     houseRule: "La regla de la casa",
     houseTitle: "Elegir mejor empieza con contexto.",
     rules: [
-      "Experiencias con nivel y estado del curso.",
-      "Pros y contras, sin valoraciones vacías.",
+      "Solo la administradora califica los cursos.",
+      "Los visitantes comentan, sin cambiar las notas.",
       "Opiniones anónimas cuando lo prefieras.",
     ],
     featuredCourses: "cursos destacados",
@@ -78,8 +116,7 @@ const es = {
     stars4: "4 estrellas o más",
     stars3: "3 estrellas o más",
     noCourses: "No encontramos ese curso",
-    noCoursesDescription:
-      "Prueba otra búsqueda, quita algún filtro o sé la primera persona en reseñarlo.",
+    noCoursesDescription: "Prueba otra búsqueda o quita algún filtro.",
     clearFilters: "Limpiar filtros",
     addReview: "Añadir una reseña",
     community: "La comunidad opina",
@@ -117,7 +154,7 @@ const es = {
     helpful: "Útil · {count}",
   },
   composer: {
-    title: "Escribe tu reseña",
+    title: "Añade tu curso y calificación",
     description: "Comparte lo que te habría gustado saber antes de inscribirte.",
     aboutCourse: "Sobre el curso",
     courseName: "Nombre del curso",
@@ -144,10 +181,10 @@ const es = {
     commentLabel: "Comentario general",
     commentPlaceholder: "Resume tu experiencia y a quién recomendarías este curso…",
     anonymous: "Publicar de forma anónima",
-    anonymousDescription: "Tu nombre no aparecerá junto a la reseña.",
+    anonymousDescription: "Tu nombre no aparecerá junto al comentario.",
     yourName: "Tu nombre",
     namePlaceholder: "Cómo quieres aparecer",
-    sessionNote: "Se guardará durante esta sesión. Sin registro.",
+    sessionNote: "Tu curso y calificación se guardan permanentemente.",
     publish: "Publicar reseña",
     published: "Reseña publicada",
     publishedDescription: "Tu opinión ya forma parte de la comunidad.",
@@ -180,6 +217,43 @@ const es = {
 };
 
 const en: typeof es = {
+  personal: {
+    admin: "Administrator",
+    access: "Administrator access",
+    password: "Private password",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    loginDescription: "Only the administrator can create, edit and rate courses.",
+    loginError: "Could not sign in. Check your password.",
+    attempts: "Too many attempts. Try again later.",
+    setup: "Set a password of at least 12 characters.",
+    myRating: "Administrator rating",
+    unrated: "Not rated",
+    example: "Example",
+    exampleNote: "Sample course and rating; not the administrator's experience.",
+    add: "Add course",
+    edit: "Edit course",
+    delete: "Delete course",
+    deleteTitle: "Delete this course?",
+    deleteDescription:
+      "The course, its rating and all comments will be deleted. This cannot be undone.",
+    cancel: "Cancel",
+    error: "Could not save. Please try again.",
+    comments: "Comments",
+    comment: "Comment",
+    commentTitle: "Leave a comment",
+    commentDescription: "Comment with your name or anonymously. Comments do not change the rating.",
+    commentLabel: "Your comment",
+    publishComment: "Publish comment",
+    commentPublished: "Comment published",
+    emptyComments: "No comments yet. You can leave the first one.",
+    more: "Load more",
+    saved: "Course saved",
+    save: "Save course",
+    ownerNote: "Your rating replaces the previous one; it is not an average of visitor ratings.",
+    ownerReview: "Administrator experience",
+    noVerdict: "No personal experience has been added to this course yet.",
+  },
   categories: {
     all: "All",
     Programación: "Programming",
@@ -228,17 +302,17 @@ const en: typeof es = {
     writeReview: "Write a review",
   },
   home: {
-    badge: "Student opinions, not ads",
+    badge: "My course journal",
     titleStart: "Find out if that course is",
     titleAccent: "really worth it.",
     description:
-      "Honest reviews of technology and online education. Compare content, updates and price before investing your time.",
+      "Courses I take, my ratings and experiences. Join the conversation with your name or anonymously.",
     categoryFilter: "Filter by category",
     houseRule: "Our house rule",
     houseTitle: "Better choices start with context.",
     rules: [
-      "Experiences with course level and progress status.",
-      "Pros and cons, never empty ratings.",
+      "Only the administrator rates courses.",
+      "Visitors comment without changing ratings.",
       "Anonymous opinions whenever you prefer.",
     ],
     featuredCourses: "featured courses",
@@ -294,7 +368,7 @@ const en: typeof es = {
     helpful: "Helpful · {count}",
   },
   composer: {
-    title: "Write your review",
+    title: "Add your course and rating",
     description: "Share what you wish you had known before enrolling.",
     aboutCourse: "About the course",
     courseName: "Course name",
@@ -324,7 +398,7 @@ const en: typeof es = {
     anonymousDescription: "Your name will not appear next to the review.",
     yourName: "Your name",
     namePlaceholder: "How you want to appear",
-    sessionNote: "Saved for this session only. No sign-up.",
+    sessionNote: "Your course and rating are saved permanently.",
     publish: "Publish review",
     published: "Review published",
     publishedDescription: "Your opinion is now part of the community.",
@@ -512,7 +586,7 @@ const REVIEW_TRANSLATIONS_EN: Record<string, ReviewTranslation> = {
 };
 
 export function getCourseTitle(course: Course, language: Language) {
-  if (language === "es") return course.title;
+  if (language === "es" || course.isExample === false) return course.title;
   return COURSE_TRANSLATIONS_EN[course.id]?.title ?? course.title;
 }
 
@@ -524,14 +598,16 @@ export function getCourseInstructor(course: Course, language: Language) {
 }
 
 export function getCourseVerdict(course: Course, language: Language) {
-  if (language === "es") return course.verdict;
+  if (language === "es" || course.isExample === false) return course.verdict;
   return COURSE_TRANSLATIONS_EN[course.id]?.verdict ?? course.verdict;
 }
 
 export function getCourseDuration(course: Course, language: Language) {
   if (language === "es") return course.duration;
   if (course.duration === "Duración por confirmar") return en.composer.durationTbc;
-  return COURSE_TRANSLATIONS_EN[course.id]?.duration ?? course.duration;
+  return course.isExample === false
+    ? course.duration
+    : (COURSE_TRANSLATIONS_EN[course.id]?.duration ?? course.duration);
 }
 
 export function getCourseSearchText(course: Course, language: Language) {

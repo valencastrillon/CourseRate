@@ -61,15 +61,18 @@ export function CourseCard({ course }: { course: Course }) {
         </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="font-mono text-sm font-semibold text-foreground">
-          {course.rating.toFixed(1)}
-        </span>
-        <StarRating value={course.rating} size="sm" />
-        <span className="text-xs text-muted-foreground">
-          ({course.reviewCount.toLocaleString(language === "es" ? "es-ES" : "en-US")}{" "}
-          {copy.common.reviews})
-        </span>
+      <div className="mt-4 space-y-2">
+        <p className="text-xs text-muted-foreground">
+          {course.isExample ? copy.personal.example : copy.personal.myRating}
+        </p>
+        {course.rating > 0 ? (
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-sm font-semibold">{course.rating.toFixed(1)}</span>
+            <StarRating value={course.rating} size="sm" />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{copy.personal.unrated}</p>
+        )}
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1.5">

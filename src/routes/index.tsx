@@ -17,12 +17,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Descubre reseñas honestas de cursos de programación, datos, IA, cloud y diseño antes de inscribirte.",
+          "Explora mi diario de cursos de tecnología, mis calificaciones personales y los comentarios de visitantes.",
       },
       { property: "og:title", content: "CourseRate — Reseñas de cursos de tecnología" },
       {
         property: "og:description",
-        content: "Compara contenido, actualización y precio con opiniones reales de la comunidad.",
+        content:
+          "Calificaciones personales de la administradora y comentarios de visitantes con nombre o anónimos.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

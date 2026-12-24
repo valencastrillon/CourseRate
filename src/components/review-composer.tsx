@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { Send, Star } from "lucide-react";
 import { toast } from "sonner";
 
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +31,7 @@ const textAreaClassName =
 export function ReviewComposer() {
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
-  const { courses, isComposerOpen, composerCourseId, closeReviewComposer, addReview } =
+  const { courses, isComposerOpen, composerCourseId, closeReviewComposer, addReview, isSaving } =
     useCourseRate();
   const selectedCourse = courses.find((course) => course.id === composerCourseId);
   const { copy, language } = useLanguage();
@@ -43,7 +42,7 @@ export function ReviewComposer() {
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [status, setStatus] = useState<ReviewStatus>("Completado");
-  const [anonymous, setAnonymous] = useState(false);
+  const anonymous = false;
   const [ratingError, setRatingError] = useState(false);
 
   useEffect(() => {
@@ -53,10 +52,9 @@ export function ReviewComposer() {
     setPlatform(selectedCourse?.platform ?? "");
     setInstructor(selectedCourse ? getCourseInstructor(selectedCourse, language) : "");
     setCategory(selectedCourse?.category ?? "Programación");
-    setRating(0);
+    setRating(selectedCourse?.isExample ? 0 : (selectedCourse?.rating ?? 0));
     setHoveredRating(0);
-    setStatus("Completado");
-    setAnonymous(false);
+    setStatus(selectedCourse?.ownerStatus ?? "Completado");
     setRatingError(false);
   }, [isComposerOpen, selectedCourse, language]);
 
@@ -74,7 +72,7 @@ export function ReviewComposer() {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (rating === 0) {
       setRatingError(true);
@@ -87,26 +85,29 @@ export function ReviewComposer() {
         course.title.toLowerCase() === courseName.trim().toLowerCase() ||
         getCourseTitle(course, language).toLowerCase() === courseName.trim().toLowerCase(),
     );
-    const courseId = addReview({
-      courseName: matchingCourse?.title ?? courseName,
-      platform: matchingCourse?.platform ?? platform,
-      instructor: matchingCourse?.instructor ?? instructor,
-      category: matchingCourse?.category ?? category,
-      courseUrl: String(formData.get("courseUrl") ?? ""),
-      rating,
-      status,
-      pros: String(formData.get("pros") ?? ""),
-      cons: String(formData.get("cons") ?? ""),
-      comment: String(formData.get("comment") ?? ""),
-      anonymous,
-      author: String(formData.get("author") ?? ""),
-    });
+    try {
+      const courseId = await addReview({
+        ...(selectedCourse ? { courseId: selectedCourse.id } : {}),
+        courseName: matchingCourse?.title ?? courseName,
+        platform,
+        instructor,
+        category,
+        courseUrl: String(formData.get("courseUrl") ?? ""),
+        rating,
+        status,
+        pros: String(formData.get("pros") ?? ""),
+        cons: String(formData.get("cons") ?? ""),
+        comment: String(formData.get("comment") ?? ""),
+        anonymous,
+        author: String(formData.get("author") ?? ""),
+      });
 
-    closeReviewComposer();
-    toast.success(copy.composer.published, {
-      description: copy.composer.publishedDescription,
-    });
-    navigate({ to: "/cursos/$courseId", params: { courseId } });
+      closeReviewComposer();
+      toast.success(copy.personal.saved);
+      navigate({ to: "/cursos/$courseId", params: { courseId } });
+    } catch {
+      toast.error(copy.personal.error);
+    }
   }
 
   const displayedRating = hoveredRating || rating;
@@ -143,7 +144,7 @@ export function ReviewComposer() {
                   required
                   value={courseName}
                   onChange={(event) => handleCourseNameChange(event.target.value)}
-                  readOnly={Boolean(selectedCourse)}
+
                   list="course-suggestions"
                   placeholder={copy.composer.courseNamePlaceholder}
                   className={fieldClassName}
@@ -160,7 +161,7 @@ export function ReviewComposer() {
                   required
                   value={platform}
                   onChange={(event) => setPlatform(event.target.value)}
-                  readOnly={Boolean(selectedCourse)}
+
                   placeholder={copy.composer.platformPlaceholder}
                   className={fieldClassName}
                 />
@@ -170,7 +171,7 @@ export function ReviewComposer() {
                 <input
                   value={instructor}
                   onChange={(event) => setInstructor(event.target.value)}
-                  readOnly={Boolean(selectedCourse)}
+
                   placeholder={copy.composer.instructorPlaceholder}
                   className={fieldClassName}
                 />
@@ -180,7 +181,6 @@ export function ReviewComposer() {
                 <Select
                   value={category}
                   onValueChange={(value) => setCategory(value as CourseCategory)}
-                  disabled={Boolean(selectedCourse)}
                 >
                   <SelectTrigger
                     className={fieldClassName}
@@ -204,7 +204,7 @@ export function ReviewComposer() {
                   name="courseUrl"
                   type="url"
                   defaultValue={selectedCourse?.url ?? ""}
-                  readOnly={Boolean(selectedCourse)}
+
                   placeholder="https://…"
                   className={fieldClassName}
                 />
@@ -305,6 +305,7 @@ export function ReviewComposer() {
                   required
                   minLength={10}
                   name="pros"
+                  defaultValue={selectedCourse?.ownerPros ?? ""}
                   placeholder={copy.composer.prosPlaceholder}
                   className={textAreaClassName}
                 />
@@ -315,6 +316,7 @@ export function ReviewComposer() {
                   required
                   minLength={10}
                   name="cons"
+                  defaultValue={selectedCourse?.ownerCons ?? ""}
                   placeholder={copy.composer.consPlaceholder}
                   className={textAreaClassName}
                 />
@@ -326,52 +328,22 @@ export function ReviewComposer() {
                 required
                 minLength={20}
                 name="comment"
+                defaultValue={selectedCourse?.isExample ? "" : (selectedCourse?.verdict ?? "")}
                 placeholder={copy.composer.commentPlaceholder}
                 className={cn(textAreaClassName, "min-h-28")}
               />
             </label>
           </section>
 
-          <section className="border-t border-border pt-5">
-            <label className="flex cursor-pointer items-start gap-3">
-              <Checkbox
-                checked={anonymous}
-                onCheckedChange={(checked) => setAnonymous(checked === true)}
-                className="mt-0.5"
-                aria-label={copy.composer.anonymous}
-              />
-              <span>
-                <span className="block text-sm font-medium text-foreground">
-                  {copy.composer.anonymous}
-                </span>
-                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">
-                  {copy.composer.anonymousDescription}
-                </span>
-              </span>
-            </label>
-            {!anonymous ? (
-              <label className="mt-4 block text-xs font-medium text-muted-foreground">
-                {copy.composer.yourName}{" "}
-                <span className="font-normal">{copy.composer.optional}</span>
-                <input
-                  name="author"
-                  placeholder={copy.composer.namePlaceholder}
-                  className={fieldClassName}
-                />
-              </label>
-            ) : null}
-          </section>
-
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[11px] leading-4 text-muted-foreground">
-              {copy.composer.sessionNote}
-            </p>
+            <p className="text-[11px] leading-4 text-muted-foreground">{copy.personal.ownerNote}</p>
             <button
               type="submit"
+              disabled={isSaving}
               className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-glow transition-colors hover:bg-primary-hover"
             >
               <Send className="size-4" aria-hidden="true" />
-              {copy.composer.publish}
+              {copy.personal.save}
             </button>
           </div>
         </form>

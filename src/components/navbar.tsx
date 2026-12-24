@@ -13,7 +13,7 @@ export function Navbar() {
   const search = useSearch({ strict: false });
   const urlQuery = "q" in search && typeof search.q === "string" ? search.q : "";
   const [query, setQuery] = useState(urlQuery);
-  const { openReviewComposer } = useCourseRate();
+  const { openReviewComposer, isAdmin } = useCourseRate();
   const { copy } = useLanguage();
 
   useEffect(() => {
@@ -77,15 +77,17 @@ export function Navbar() {
 
         <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-3 md:ml-0">
           <LanguageSwitcher />
-          <button
-            type="button"
-            onClick={() => openReviewComposer()}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
-            aria-label={copy.nav.writeReview}
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            <span className="hidden lg:inline">{copy.nav.writeReview}</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openReviewComposer()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
+              aria-label={copy.personal.add}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              <span className="hidden lg:inline">{copy.personal.add}</span>
+            </button>
+          )}
           <ProfileDialog />
         </div>
       </nav>

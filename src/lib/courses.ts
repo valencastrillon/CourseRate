@@ -40,6 +40,10 @@ export interface Course {
   url: string;
   monogram: string;
   accent: CourseAccent;
+  isExample?: boolean;
+  ownerPros?: string;
+  ownerCons?: string;
+  ownerStatus?: ReviewStatus;
 }
 
 export interface Review {
@@ -58,6 +62,7 @@ export interface Review {
 }
 
 export interface NewReviewInput {
+  courseId?: string;
   courseName: string;
   platform: string;
   instructor: string;

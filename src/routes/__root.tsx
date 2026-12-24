@@ -19,6 +19,7 @@ import { LanguageProvider } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { ReviewComposer } from "@/components/review-composer";
 import { Toaster } from "@/components/ui/sonner";
+import { catalogOptions } from "@/lib/catalog-queries";
 import { useLanguage } from "@/lib/language-context";
 
 function NotFoundComponent() {
@@ -84,6 +85,8 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: ({ context }) =>
+    context.queryClient.ensureInfiniteQueryData(catalogOptions()).then(() => undefined),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

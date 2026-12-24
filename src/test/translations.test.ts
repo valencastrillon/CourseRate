@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { filterCourses, INITIAL_COURSES, INITIAL_REVIEWS } from "@/lib/courses";
-import { getCourseSearchText, getCourseTitle, getReviewContent } from "@/lib/translations";
+import {
+  getCourseSearchText,
+  getCourseTitle,
+  getCourseVerdict,
+  getReviewContent,
+} from "@/lib/translations";
 
 describe("language localization rules", () => {
   it("searches with the visible English course title and category", () => {
@@ -28,6 +33,19 @@ describe("language localization rules", () => {
     expect(getCourseTitle(course, "en")).toBe("Python for Data Science and Machine Learning");
     expect(course.title).toBe("Python para Data Science y Machine Learning");
     expect(getCourseTitle(course, "es")).toBe(course.title);
+  });
+
+  it("keeps administrator edits in their original language after converting a sample course", () => {
+    const sample = INITIAL_COURSES.find((course) => course.id === "python-data-science");
+    if (!sample) throw new Error("Missing fixture");
+    const course = {
+      ...sample,
+      isExample: false,
+      title: "Mi curso de Python",
+      verdict: "Mi experiencia personal",
+    };
+    expect(getCourseTitle(course, "en")).toBe("Mi curso de Python");
+    expect(getCourseVerdict(course, "en")).toBe("Mi experiencia personal");
   });
 
   it("provides English content for every built-in sample review", () => {

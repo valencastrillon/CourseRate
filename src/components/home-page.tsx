@@ -28,7 +28,8 @@ export function HomePage({
   minRating: number;
 }) {
   const navigate = useNavigate({ from: "/" });
-  const { courses, reviews, openReviewComposer } = useCourseRate();
+  const { courses, reviews, openReviewComposer, isAdmin, hasMoreCourses, loadMoreCourses } =
+    useCourseRate();
   const { copy, language } = useLanguage();
   const activeCategory = FILTER_CATEGORIES.find((item) => item === category) ?? "Todas";
   const minRating = Number.isFinite(rawMinRating) ? Math.max(0, Math.min(5, rawMinRating)) : 0;
@@ -143,9 +144,9 @@ export function HomePage({
               </div>
               <div>
                 <p className="font-display text-2xl font-bold text-foreground">
-                  {(totalReviews / 1000).toFixed(1)}k
+                  {courses.filter((course) => !course.isExample && course.rating > 0).length}
                 </p>
-                <p className="text-xs text-muted-foreground">{copy.home.countedReviews}</p>
+                <p className="text-xs text-muted-foreground">{copy.personal.myRating}</p>
               </div>
             </div>
           </aside>
@@ -211,15 +212,26 @@ export function HomePage({
                 >
                   {copy.home.clearFilters}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openReviewComposer()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-                >
-                  {copy.home.addReview} <ArrowRight className="size-4" aria-hidden="true" />
-                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openReviewComposer()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+                  >
+                    {copy.personal.add} <ArrowRight className="size-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </div>
+          )}
+          {hasMoreCourses && (
+            <button
+              type="button"
+              onClick={loadMoreCourses}
+              className="mt-5 rounded-xl border border-border px-4 py-2"
+            >
+              {copy.personal.more}
+            </button>
           )}
         </section>
 

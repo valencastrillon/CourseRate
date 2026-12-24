@@ -4,11 +4,15 @@ import type { Course, NewReviewInput, Review } from "@/lib/courses";
 
 export interface CourseRateContextValue {
   courses: Course[];
+  isAdmin: boolean;
+  isSaving: boolean;
+  hasMoreCourses: boolean;
+  loadMoreCourses: () => void;
   reviews: Review[];
   helpfulReviewIds: string[];
   isComposerOpen: boolean;
   composerCourseId: string | null;
-  addReview: (input: NewReviewInput) => string;
+  addReview: (input: NewReviewInput) => Promise<string>;
   toggleHelpful: (reviewId: string) => void;
   openReviewComposer: (courseId?: string) => void;
   closeReviewComposer: () => void;

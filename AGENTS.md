@@ -34,5 +34,6 @@ use the editor.
 ## Architecture
 
 - Keep course fixtures, catalog filtering, and rating calculations in `src/lib/courses.ts`; routes only parse navigation state and compose page components so review rules stay independently testable.
-- Keep the session-only catalog and review state in `CourseRateProvider`; do not add persistence or authentication until the product requirements move beyond the local React-state prototype.
+- Store courses and comments in Lovable Cloud; expose public reads and validated comment writes, and require the encrypted administrator session on every course mutation so visitors cannot rate or manage courses.
+- Keep the single administrator password server-only and version encrypted sessions against its hash; visitors never need accounts to comment.
 - Keep interface copy and fixture translations in `src/lib/translations.ts`; components use `useLanguage`, while canonical Spanish fixture values stay unchanged so filtering and review calculations remain language-independent.

@@ -14,13 +14,134 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      course_comments: {
+        Row: {
+          author: string
+          comment: string
+          course_id: string
+          created_at: string
+          id: string
+          is_example: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          comment: string
+          course_id: string
+          created_at?: string
+          id?: string
+          is_example?: boolean
+        }
+        Update: {
+          author?: string
+          comment?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          is_example?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_comments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      courses: {
+        Row: {
+          category: string
+          cons: string
+          created_at: string
+          duration: string
+          example_rating: number | null
+          id: string
+          instructor: string
+          is_example: boolean
+          level: string
+          platform: string
+          practical: boolean
+          price: string
+          pros: string
+          rating: number | null
+          status: string
+          title: string
+          url: string
+          verdict: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          cons?: string
+          created_at?: string
+          duration?: string
+          example_rating?: number | null
+          id: string
+          instructor?: string
+          is_example?: boolean
+          level?: string
+          platform: string
+          practical?: boolean
+          price?: string
+          pros?: string
+          rating?: number | null
+          status?: string
+          title: string
+          url?: string
+          verdict?: string
+        }
+        Update: {
+          category?: string
+          cons?: string
+          created_at?: string
+          duration?: string
+          example_rating?: number | null
+          id?: string
+          instructor?: string
+          is_example?: boolean
+          level?: string
+          platform?: string
+          practical?: boolean
+          price?: string
+          pros?: string
+          rating?: number | null
+          status?: string
+          title?: string
+          url?: string
+          verdict?: string
+        }
+        Relationships: []
+      }
+      sign_in_attempts: {
+        Row: {
+          attempts: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      take_sign_in_attempt: {
+        Args: { _key: string; _limit: number; _window: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
