@@ -118,18 +118,6 @@ export function HomePage({
                 </li>
               ))}
             </ul>
-            <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border pt-5">
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">{courses.length}</p>
-                <p className="text-xs text-muted-foreground">{copy.home.featuredCourses}</p>
-              </div>
-              <div>
-                <p className="font-display text-2xl font-bold text-foreground">
-                  {courses.filter((course) => !course.isExample && course.rating > 0).length}
-                </p>
-                <p className="text-xs text-muted-foreground">{copy.personal.myRating}</p>
-              </div>
-            </div>
           </aside>
 
           <div
