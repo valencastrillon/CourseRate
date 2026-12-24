@@ -15,6 +15,13 @@
       "when": 1798131468536,
       "tag": "0001_identify_sample_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798131957063,
+      "tag": "0002_restrict_comment_reads_to_app",
+      "breakpoints": true
     }
   ]
 }

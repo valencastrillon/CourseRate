@@ -77,14 +77,15 @@ export const getCourseComments = createServerFn({ method: "GET" })
     z.object({ courseId: z.string().min(1).max(150), offset: z.number().int().min(0) }),
   )
   .handler(async ({ data }) => {
-    const { publicClient } = await import("./catalog.server");
+    // Comments are readable only through this function: the table has no direct public access.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const {
       data: comments,
       error,
       count,
-    } = await publicClient()
+    } = await supabaseAdmin
       .from("course_comments")
-      .select("*", { count: "exact" })
+      .select("id, course_id, author, comment, created_at, is_example", { count: "exact" })
       .eq("course_id", data.courseId)
       .order("created_at", { ascending: false })
       .order("id")
