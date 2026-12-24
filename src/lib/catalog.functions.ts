@@ -135,10 +135,11 @@ function containsProfanity(text: string): boolean {
 }
 
 export const publishComment = createServerFn({ method: "POST" })
-  .inputValidator(visitorCommentSchema.extend({ website: z.string().optional() }))
+  .inputValidator(visitorCommentSchema)
   .handler(async ({ data }) => {
     // Honeypot: silently ignore bot submissions
-    if (data.website && data.website.trim().length > 0) {
+    const honeypot = (data as { website?: string }).website;
+    if (honeypot && honeypot.trim().length > 0) {
       return { ok: true };
     }
     if (containsProfanity(data.author) || containsProfanity(data.comment)) {
