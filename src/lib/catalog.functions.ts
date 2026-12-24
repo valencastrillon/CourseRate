@@ -113,12 +113,36 @@ export const getCourseComments = createServerFn({ method: "GET" })
     };
   });
 
+const BLOCKED_WORDS = [
+  "puta", "puto", "putas", "putos", "mierda", "cabron", "cabrona", "pendejo", "pendeja",
+  "idiota", "imbecil", "estupido", "estupida", "marica", "maricon", "malparido", "malparida",
+  "gonorrea", "hijueputa", "hp", "verga", "chimba", "culo", "coño", "joder", "follar",
+  "chingar", "pinche", "zorra", "perra", "bastardo", "bastarda", "carajo", "gilipollas",
+  "capullo", "soplapollas", "fuck", "shit", "bitch", "asshole", "bastard", "dick", "cunt",
+];
+
+function containsProfanity(text: string): boolean {
+  const normalized = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[@4]/g, "a")
+    .replace(/3/g, "e")
+    .replace(/[1!]/g, "i")
+    .replace(/0/g, "o")
+    .replace(/\$/g, "s");
+  return BLOCKED_WORDS.some((word) => new RegExp(`\\b${word}\\b`, "i").test(normalized));
+}
+
 export const publishComment = createServerFn({ method: "POST" })
   .inputValidator(visitorCommentSchema.extend({ website: z.string().optional() }))
   .handler(async ({ data }) => {
     // Honeypot: silently ignore bot submissions
     if (data.website && data.website.trim().length > 0) {
       return { ok: true };
+    }
+    if (containsProfanity(data.author) || containsProfanity(data.comment)) {
+      throw new Error("Tu comentario contiene lenguaje inapropiado y no puede ser publicado.");
     }
     const { db } = await import("@/db");
     const { courseComments, signInAttempts } = await import("../../drizzle/schema");
