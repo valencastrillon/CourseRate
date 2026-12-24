@@ -1,0 +1,4 @@
+Contact: mailto:valencastrillon2@gmail.com
+Expires: 2027-12-24T23:59:59.000Z
+Preferred-Languages: es, en
+Canonical: https://tech-courserate.netlify.app/.well-known/security.txt
