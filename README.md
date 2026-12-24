@@ -42,6 +42,11 @@ CourseRate es una aplicación web full-stack diseñada para documentar y compart
 2. **Configura tus variables de entorno (`.env`):**
    ```env
    DATABASE_URL="postgresql://..."
+   # Opcional en despliegues detrás de un proxy inverso de confianza:
+   # - Netlify: TRUSTED_IP_HEADER="x-nf-client-connection-ip"
+   # - Cloudflare: TRUSTED_IP_HEADER="cf-connecting-ip"
+   # Omítelo en desarrollo local para usar la dirección del socket del cliente.
+   TRUSTED_IP_HEADER=""
    ```
 
 3. **Sincroniza el esquema con Neon y ejecuta en desarrollo:**

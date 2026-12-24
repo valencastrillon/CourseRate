@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 export const getAdminStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { isAdministrator } = await import("./admin.server");
@@ -12,42 +12,24 @@ export const signInAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db } = await import("@/db");
     const { signInAttempts } = await import("../../drizzle/schema");
-    const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const { adminSession, expectedPasswordHash, passwordMatches } = await import("./admin.server");
-    const address = getRequestHeader("cf-connecting-ip") ?? "none";
-    const keys = [`admin:${address}`, "admin-global"];
-    const now = new Date();
-    for (const [index, key] of keys.entries()) {
-      const limit = index === 0 ? 5 : 50;
-      const windowMs = (index === 0 ? 15 : 60) * 60 * 1000;
-      const [existing] = await db
-        .select()
-        .from(signInAttempts)
-        .where(eq(signInAttempts.key, key))
-        .limit(1);
-      if (!existing || now.getTime() - existing.window_start.getTime() > windowMs) {
-        await db
-          .insert(signInAttempts)
-          .values({ key, attempts: 1, window_start: now })
-          .onConflictDoUpdate({
-            target: signInAttempts.key,
-            set: { attempts: 1, window_start: now },
-          });
-      } else if (existing.attempts >= limit) {
-        return { ok: false, reason: "attempts" };
-      } else {
-        await db
-          .update(signInAttempts)
-          .set({ attempts: existing.attempts + 1 })
-          .where(eq(signInAttempts.key, key));
-      }
-    }
+    const {
+      adminSession,
+      consumeSignInAttempt,
+      expectedPasswordHash,
+      passwordMatches,
+      resolveClientIp,
+    } = await import("./admin.server");
+    const clientIp = resolveClientIp();
+    if (!clientIp) return { ok: false, reason: "setup" };
+    const key = `admin:${clientIp}`;
+    const allowed = await consumeSignInAttempt(db, key);
+    if (!allowed) return { ok: false, reason: "attempts" };
     const expected = expectedPasswordHash();
     if (!expected) return { ok: false, reason: "setup" };
     if (!passwordMatches(data.password)) return { ok: false, reason: "password" };
     const session = await adminSession();
     await session.update({ passwordHash: expected.toString("hex") });
-    await db.delete(signInAttempts).where(inArray(signInAttempts.key, keys));
+    await db.delete(signInAttempts).where(eq(signInAttempts.key, key));
     return { ok: true, reason: "" };
   });
 
