@@ -1,38 +1,43 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { count, desc, eq } from "drizzle-orm";
 import { ownerCourseSchema, visitorCommentSchema } from "./personal-courses";
 
 export const getCatalog = createServerFn({ method: "GET" })
   .inputValidator(z.object({ offset: z.number().int().min(0) }))
   .handler(async ({ data }) => {
-    const { publicClient } = await import("./catalog.server");
-    const {
-      data: rows,
-      error,
-      count,
-    } = await publicClient()
-      .from("courses")
-      .select("*", { count: "exact" })
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(data.offset, data.offset + 49);
-    if (error) throw new Error("No se pudieron cargar los cursos.");
+    const { db } = await import("@/db");
+    const { courses } = await import("../../drizzle/schema");
+    const [{ total }] = await db.select({ total: count() }).from(courses);
+    const rows = await db
+      .select()
+      .from(courses)
+      .orderBy(desc(courses.created_at), courses.id)
+      .limit(50)
+      .offset(data.offset);
     const { mapCourse } = await import("./catalog.server");
-    const courses = (rows ?? []).map(mapCourse);
+    const mapped = rows.map((row) =>
+      mapCourse({
+        ...row,
+        created_at: row.created_at.toISOString(),
+      }),
+    );
     return {
-      courses,
+      courses: mapped,
       nextOffset:
-        courses.length && data.offset + courses.length < (count ?? 0)
-          ? data.offset + courses.length
+        mapped.length && data.offset + mapped.length < total
+          ? data.offset + mapped.length
           : null,
     };
   });
+
 export const saveOwnerCourse = createServerFn({ method: "POST" })
   .inputValidator(ownerCourseSchema)
   .handler(async ({ data }) => {
     const { requireAdministrator } = await import("./admin.server");
     await requireAdministrator();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { db } = await import("@/db");
+    const { courses } = await import("../../drizzle/schema");
     const row = {
       title: data.courseName,
       platform: data.platform,
@@ -48,75 +53,98 @@ export const saveOwnerCourse = createServerFn({ method: "POST" })
       example_rating: null,
     };
     if (data.courseId) {
-      const { data: updated, error } = await supabaseAdmin
-        .from("courses")
-        .update(row)
-        .eq("id", data.courseId)
-        .select("id")
-        .single();
-      if (error || !updated) throw new Error("No se pudo actualizar el curso.");
+      const [updated] = await db
+        .update(courses)
+        .set(row)
+        .where(eq(courses.id, data.courseId))
+        .returning({ id: courses.id });
+      if (!updated) throw new Error("No se pudo actualizar el curso.");
       return updated.id;
     }
     const id = crypto.randomUUID();
-    const { error } = await supabaseAdmin.from("courses").insert({ ...row, id });
-    if (error) throw new Error("No se pudo guardar el curso.");
+    await db.insert(courses).values({ ...row, id });
     return id;
   });
+
 export const deleteOwnerCourse = createServerFn({ method: "POST" })
   .inputValidator(z.object({ courseId: z.string().min(1).max(150) }))
   .handler(async ({ data }) => {
     const { requireAdministrator } = await import("./admin.server");
     await requireAdministrator();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("courses").delete().eq("id", data.courseId);
-    if (error) throw new Error("No se pudo borrar el curso.");
+    const { db } = await import("@/db");
+    const { courses } = await import("../../drizzle/schema");
+    await db.delete(courses).where(eq(courses.id, data.courseId));
     return { ok: true };
   });
+
 export const getCourseComments = createServerFn({ method: "GET" })
   .inputValidator(
     z.object({ courseId: z.string().min(1).max(150), offset: z.number().int().min(0) }),
   )
   .handler(async ({ data }) => {
-    // Comments are readable only through this function: the table has no direct public access.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const {
-      data: comments,
-      error,
-      count,
-    } = await supabaseAdmin
-      .from("course_comments")
-      .select("id, course_id, author, comment, created_at, is_example", { count: "exact" })
-      .eq("course_id", data.courseId)
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(data.offset, data.offset + 19);
-    if (error) throw new Error("No se pudieron cargar los comentarios.");
+    const { db } = await import("@/db");
+    const { courseComments } = await import("../../drizzle/schema");
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(courseComments)
+      .where(eq(courseComments.course_id, data.courseId));
+    const rows = await db
+      .select({
+        id: courseComments.id,
+        course_id: courseComments.course_id,
+        author: courseComments.author,
+        comment: courseComments.comment,
+        created_at: courseComments.created_at,
+        is_example: courseComments.is_example,
+      })
+      .from(courseComments)
+      .where(eq(courseComments.course_id, data.courseId))
+      .orderBy(desc(courseComments.created_at), courseComments.id)
+      .limit(20)
+      .offset(data.offset);
+    const comments = rows.map((c) => ({
+      ...c,
+      created_at: c.created_at.toISOString(),
+    }));
     return {
-      comments: comments ?? [],
-      total: count ?? 0,
-      nextOffset: (comments?.length ?? 0) ? data.offset + (comments?.length ?? 0) : null,
+      comments,
+      total,
+      nextOffset: comments.length ? data.offset + comments.length : null,
     };
   });
+
 export const publishComment = createServerFn({ method: "POST" })
   .inputValidator(visitorCommentSchema)
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("course_comments")
-      .insert({ course_id: data.courseId, author: data.author, comment: data.comment });
-    if (error) throw new Error("No se pudo publicar el comentario. Comprueba que el curso existe.");
+    const { db } = await import("@/db");
+    const { courseComments } = await import("../../drizzle/schema");
+    try {
+      await db.insert(courseComments).values({
+        course_id: data.courseId,
+        author: data.author,
+        comment: data.comment,
+      });
+    } catch {
+      throw new Error("No se pudo publicar el comentario. Comprueba que el curso existe.");
+    }
     return { ok: true };
   });
 
 export const getCourseData = createServerFn({ method: "GET" })
   .inputValidator(z.object({ courseId: z.string().min(1).max(150) }))
   .handler(async ({ data }) => {
-    const { publicClient, mapCourse } = await import("./catalog.server");
-    const { data: row, error } = await publicClient()
-      .from("courses")
-      .select("*")
-      .eq("id", data.courseId)
-      .maybeSingle();
-    if (error) throw new Error("No se pudo cargar el curso.");
-    return row ? mapCourse(row) : null;
+    const { db } = await import("@/db");
+    const { courses } = await import("../../drizzle/schema");
+    const { mapCourse } = await import("./catalog.server");
+    const [row] = await db
+      .select()
+      .from(courses)
+      .where(eq(courses.id, data.courseId))
+      .limit(1);
+    return row
+      ? mapCourse({
+          ...row,
+          created_at: row.created_at.toISOString(),
+        })
+      : null;
   });

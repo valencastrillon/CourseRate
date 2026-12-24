@@ -1,26 +1,51 @@
+<div align="center">
+
 # CourseRate
 
-Build a clean web countdown timer for game jam pitches with prompt cards and round alerts.
+**Tu plataforma para calificar, reseñar y organizar cursos online.**  
+Explora un catálogo de reseñas detalladas con pros, contras y veredictos, consulta comentarios de la comunidad y gestiona tus valoraciones desde un solo lugar.
 
-This project was built with [Lovable](https://lovable.dev).
+[Repositorio](https://github.com/valencastrillon/CourseRate) · [Reportar un issue](https://github.com/valencastrillon/CourseRate/issues)
 
-**Live app**: https://courserate.lovable.app
+![React](https://img.shields.io/badge/React-19-20232A?style=flat&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-Bundler-646CFF?style=flat&logo=vite&logoColor=white)
+![TanStack Start](https://img.shields.io/badge/TanStack_Start-Fullstack-FF4154?style=flat&logo=react&logoColor=white)
+![Neon](https://img.shields.io/badge/Neon-PostgreSQL-00E599?style=flat&logo=postgresql&logoColor=white)
+![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-Database-C5F74F?style=flat&logo=drizzle&logoColor=black)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Styles-06B6D4?style=flat&logo=tailwindcss&logoColor=white)
+![Netlify](https://img.shields.io/badge/Netlify-Deployed-00C7B7?style=flat&logo=netlify&logoColor=white)
 
-## Build with Lovable
+</div>
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/3d24bd3b-3de4-4c2d-9c9a-76fb2a8523c4).
+---
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## ¿Qué es CourseRate?
 
-## Development
+CourseRate es una aplicación web full-stack diseñada para documentar y compartir reseñas honestas de cursos en línea, compuesta por tres pilares principales:
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+1. **Catálogo y Reseñas:** Explora cursos por plataforma, categoría, estado y calificación, con fichas detalladas que incluyen pros, contras, veredicto y enlace directo al curso.
+2. **Panel de Administración:** Espacio protegido para crear, editar y eliminar reseñas de cursos, manteniendo el catálogo actualizado.
+3. **Comentarios de la Comunidad:** Sección interactiva en cada curso para que los visitantes publiquen sus propias opiniones y experiencias.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+---
+
+## Inicio rápido
+
+1. **Clona el repositorio e instala las dependencias:**
+   ```bash
+   git clone https://github.com/valencastrillon/CourseRate.git
+   cd CourseRate
+   pnpm install
+   ```
+
+2. **Configura tus variables de entorno (`.env`):**
+   ```env
+   DATABASE_URL="postgresql://..."
+   ```
+
+3. **Sincroniza el esquema con Neon y ejecuta en desarrollo:**
+   ```bash
+   pnpm exec drizzle-kit push
+   pnpm dev
+   ```
