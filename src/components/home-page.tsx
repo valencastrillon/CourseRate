@@ -80,7 +80,7 @@ export function HomePage({
 
   return (
     <main>
-      <section className="relative isolate overflow-hidden border-b border-border">
+      <section className="relative isolate overflow-clip border-b border-border">
         <div className="pointer-events-none absolute -left-24 top-0 -z-10 size-80 rounded-full bg-primary/10 blur-3xl" />
         <div className="pointer-events-none absolute -right-20 bottom-0 -z-10 size-72 rounded-full bg-info/8 blur-3xl" />
         <div className="hero-grid pointer-events-none absolute inset-0 -z-20" />
@@ -96,25 +96,6 @@ export function HomePage({
             <p className="mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
               {copy.home.description}
             </p>
-
-            <div className="mt-7 flex flex-wrap gap-2" aria-label={copy.home.categoryFilter}>
-              {FILTER_CATEGORIES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => handleCategory(item)}
-                  aria-pressed={activeCategory === item}
-                  className={cn(
-                    "rounded-full border px-3.5 py-2 text-xs font-medium transition-all",
-                    activeCategory === item
-                      ? "border-primary bg-primary text-primary-foreground shadow-glow"
-                      : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
-                  )}
-                >
-                  {item === "Todas" ? copy.categories.all : copy.categories[item]}
-                </button>
-              ))}
-            </div>
           </div>
 
           <aside className="animate-enter-delay rounded-2xl border border-border bg-card/85 p-6 shadow-panel backdrop-blur-sm">
@@ -150,6 +131,28 @@ export function HomePage({
               </div>
             </div>
           </aside>
+
+          <div
+            className="animate-enter-delay -mt-4 flex flex-wrap gap-2 lg:col-span-2"
+            aria-label={copy.home.categoryFilter}
+          >
+            {FILTER_CATEGORIES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => handleCategory(item)}
+                aria-pressed={activeCategory === item}
+                className={cn(
+                  "rounded-full border px-3.5 py-2 text-xs font-medium transition-all",
+                  activeCategory === item
+                    ? "border-primary bg-primary text-primary-foreground shadow-glow"
+                    : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                )}
+              >
+                {item === "Todas" ? copy.categories.all : copy.categories[item]}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
