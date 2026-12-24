@@ -114,10 +114,45 @@ export const getCourseComments = createServerFn({ method: "GET" })
   });
 
 export const publishComment = createServerFn({ method: "POST" })
-  .inputValidator(visitorCommentSchema)
+  .inputValidator(visitorCommentSchema.extend({ website: z.string().optional() }))
   .handler(async ({ data }) => {
+    // Honeypot: silently ignore bot submissions
+    if (data.website && data.website.trim().length > 0) {
+      return { ok: true };
+    }
     const { db } = await import("@/db");
-    const { courseComments } = await import("../../drizzle/schema");
+    const { courseComments, signInAttempts } = await import("../../drizzle/schema");
+    const { getRequestHeader } = await import("@tanstack/react-start/server");
+    const ip =
+      getRequestHeader("x-nf-client-connection-ip") ??
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
+      "unknown";
+    const rateKey = `comment:${ip}`;
+    const now = new Date();
+    const windowMs = 15 * 60 * 1000;
+    const limit = 5;
+    const [existing] = await db
+      .select()
+      .from(signInAttempts)
+      .where(eq(signInAttempts.key, rateKey))
+      .limit(1);
+    if (!existing || now.getTime() - existing.window_start.getTime() > windowMs) {
+      await db
+        .insert(signInAttempts)
+        .values({ key: rateKey, attempts: 1, window_start: now })
+        .onConflictDoUpdate({
+          target: signInAttempts.key,
+          set: { attempts: 1, window_start: now },
+        });
+    } else if (existing.attempts >= limit) {
+      throw new Error("Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.");
+    } else {
+      await db
+        .update(signInAttempts)
+        .set({ attempts: existing.attempts + 1 })
+        .where(eq(signInAttempts.key, rateKey));
+    }
     try {
       await db.insert(courseComments).values({
         course_id: data.courseId,
