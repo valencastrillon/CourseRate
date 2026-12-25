@@ -28,7 +28,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
       <nav
-        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 md:flex-nowrap lg:px-8"
         aria-label={copy.nav.main}
       >
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={copy.nav.home}>
@@ -44,37 +44,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <form
-          onSubmit={handleSearch}
-          className="order-3 w-full md:order-2 md:mx-auto md:w-auto md:flex-1"
-        >
-          <label htmlFor="global-course-search" className="sr-only">
-            {copy.nav.searchLabel}
-          </label>
-          <div className="relative mx-auto max-w-xl">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <input
-              id="global-course-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={copy.nav.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-12 text-sm text-foreground shadow-sm transition placeholder:text-muted-foreground/70"
-            />
-            <button
-              type="submit"
-              className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
-              aria-label={copy.nav.search}
-            >
-              <Search className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </form>
-
-        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-3 md:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
           <LanguageSwitcher />
           {isAdmin && (
             <button
@@ -89,6 +59,33 @@ export function Navbar() {
           )}
           {isAdmin && <ProfileDialog />}
         </div>
+
+        <form onSubmit={handleSearch} className="w-full md:ml-auto md:max-w-xl md:flex-1">
+          <label htmlFor="global-course-search" className="sr-only">
+            {copy.nav.searchLabel}
+          </label>
+          <div className="relative mx-auto max-w-xl">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              id="global-course-search"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={copy.nav.searchPlaceholder}
+              className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-12 text-sm text-foreground shadow-sm transition placeholder:text-muted-foreground"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+              aria-label={copy.nav.search}
+            >
+              <Search className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
       </nav>
     </header>
   );
