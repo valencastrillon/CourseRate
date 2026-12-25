@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, SearchX, Sparkles } from "lucide-react";
 
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { catalogOptions } from "@/lib/catalog-queries";
 import { COURSE_CATEGORIES, filterCourses } from "@/lib/courses";
 import { useCourseRate } from "@/lib/course-rate-context";
 import { useLanguage } from "@/lib/language-context";
@@ -29,8 +31,17 @@ export function HomePage({
   minRating: number;
 }) {
   const navigate = useNavigate({ from: "/" });
-  const { courses, reviews, openReviewComposer, isAdmin, hasMoreCourses, loadMoreCourses } =
-    useCourseRate();
+  const catalog = useInfiniteQuery(catalogOptions());
+  if (catalog.isError) throw catalog.error;
+  const courses = useMemo(
+    () => catalog.data?.pages.flatMap((page) => page.courses) ?? [],
+    [catalog.data?.pages],
+  );
+  const hasMoreCourses = catalog.hasNextPage;
+  const loadMoreCourses = () => {
+    void catalog.fetchNextPage();
+  };
+  const { reviews, openReviewComposer, isAdmin } = useCourseRate();
   const { copy, language } = useLanguage();
   const activeCategory = FILTER_CATEGORIES.find((item) => item === category) ?? "Todas";
   const minRating = Number.isFinite(rawMinRating) ? Math.max(0, Math.min(5, rawMinRating)) : 0;

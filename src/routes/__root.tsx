@@ -16,7 +16,6 @@ import { CourseRateProvider } from "@/components/course-rate-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
 import { Toaster } from "@/components/ui/sonner";
-import { catalogOptions } from "@/lib/catalog-queries";
 import { useCourseRate } from "@/lib/course-rate-context";
 import { useLanguage } from "@/lib/language-context";
 
@@ -66,8 +65,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   const { copy } = useLanguage();
-  useEffect(() => {
-  }, [error]);
+  useEffect(() => {}, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -99,8 +97,6 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: ({ context }) =>
-    context.queryClient.ensureInfiniteQueryData(catalogOptions()).then(() => undefined),
   head: () => ({
     meta: [
       { charSet: "utf-8" },

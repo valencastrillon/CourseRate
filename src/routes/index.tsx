@@ -1,10 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { HomePage } from "@/components/home-page";
+import { catalogOptions } from "@/lib/catalog-queries";
 import { parseCourseSearch } from "@/lib/course-search";
 
 export const Route = createFileRoute("/")({
   validateSearch: parseCourseSearch,
+  loader: ({ context }) =>
+    context.queryClient.ensureInfiniteQueryData(catalogOptions()).then(() => undefined),
   head: () => ({
     meta: [
       { title: "CourseRate — Reseñas de cursos de tecnología" },

@@ -49,11 +49,8 @@ function renderNavbar(options: { isAdmin?: boolean; language?: Language } = {}) 
   const openReviewComposer = vi.fn();
   const toggleLanguage = vi.fn();
   const courseRateValue: CourseRateContextValue = {
-    courses: [],
     isAdmin,
     isSaving: false,
-    hasMoreCourses: false,
-    loadMoreCourses: vi.fn(),
     reviews: [],
     helpfulReviewIds: [],
     isComposerOpen: false,

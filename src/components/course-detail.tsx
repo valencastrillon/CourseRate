@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, ExternalLink, PenLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { CourseComments } from "@/components/course-comments";
@@ -13,13 +13,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { courseOptions } from "@/lib/catalog-queries";
 import { useCourseRate } from "@/lib/course-rate-context";
 import { useLanguage } from "@/lib/language-context";
 import { deleteOwnerCourse } from "@/lib/catalog.functions";
 import { getCourseTitle, getCourseInstructor, getCourseVerdict } from "@/lib/translations";
 
 export function CourseDetail({ courseId }: { courseId: string }) {
-  const { courses, openReviewComposer, isAdmin } = useCourseRate();
+  const { openReviewComposer, isAdmin } = useCourseRate();
+  const courseQuery = useQuery(courseOptions(courseId));
   const { copy, language } = useLanguage();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const navigate = useNavigate();
@@ -36,7 +38,8 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     },
     onError: () => toast.error(copy.personal.error),
   });
-  const course = courses.find((item) => item.id === courseId);
+  if (courseQuery.isError) throw courseQuery.error;
+  const course = courseQuery.data;
   if (!course)
     return (
       <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 text-center">

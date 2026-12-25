@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -24,28 +25,41 @@ function renderSlot({
   isComposerOpen: boolean;
   composerCourseId?: string | null;
 }) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, staleTime: Infinity },
+    },
+  });
+  queryClient.setQueryData(["catalog"], {
+    pages: [{ courses: INITIAL_COURSES, nextOffset: null, total: INITIAL_COURSES.length }],
+    pageParams: [0],
+  });
+  if (composerCourseId) {
+    const course = INITIAL_COURSES.find((item) => item.id === composerCourseId) ?? null;
+    queryClient.setQueryData(["course", composerCourseId], course);
+  }
+
   return render(
-    <LanguageProvider>
-      <CourseRateContext.Provider
-        value={{
-          courses: INITIAL_COURSES,
-          reviews: [],
-          helpfulReviewIds: [],
-          toggleHelpful: vi.fn(),
-          isAdmin: isComposerOpen,
-          isSaving: false,
-          hasMoreCourses: false,
-          loadMoreCourses: vi.fn(),
-          isComposerOpen,
-          composerCourseId,
-          addReview: vi.fn().mockResolvedValue("react-basics-meta"),
-          openReviewComposer: vi.fn(),
-          closeReviewComposer: vi.fn(),
-        }}
-      >
-        <ReviewComposerSlot />
-      </CourseRateContext.Provider>
-    </LanguageProvider>,
+    <QueryClientProvider client={queryClient}>
+      <LanguageProvider>
+        <CourseRateContext.Provider
+          value={{
+            reviews: [],
+            helpfulReviewIds: [],
+            toggleHelpful: vi.fn(),
+            isAdmin: isComposerOpen,
+            isSaving: false,
+            isComposerOpen,
+            composerCourseId,
+            addReview: vi.fn().mockResolvedValue("react-basics-meta"),
+            openReviewComposer: vi.fn(),
+            closeReviewComposer: vi.fn(),
+          }}
+        >
+          <ReviewComposerSlot />
+        </CourseRateContext.Provider>
+      </LanguageProvider>
+    </QueryClientProvider>,
   );
 }
 

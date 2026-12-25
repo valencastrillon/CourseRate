@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Send, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { catalogOptions, courseOptions } from "@/lib/catalog-queries";
 import { COURSE_CATEGORIES, type CourseCategory, type ReviewStatus } from "@/lib/courses";
 import { useCourseRate } from "@/lib/course-rate-context";
 import { useLanguage } from "@/lib/language-context";
@@ -31,9 +33,20 @@ const textAreaClassName =
 export function ReviewComposer() {
   const navigate = useNavigate();
   const formRef = useRef<HTMLFormElement>(null);
-  const { courses, isComposerOpen, composerCourseId, closeReviewComposer, addReview, isSaving } =
+  const { isComposerOpen, composerCourseId, closeReviewComposer, addReview, isSaving } =
     useCourseRate();
-  const selectedCourse = courses.find((course) => course.id === composerCourseId);
+  const selectedCourseQuery = useQuery({
+    ...courseOptions(composerCourseId ?? ""),
+    enabled: isComposerOpen && Boolean(composerCourseId),
+  });
+  const catalogQuery = useInfiniteQuery({
+    ...catalogOptions(),
+    enabled: isComposerOpen,
+  });
+  const courses = catalogQuery.data?.pages.flatMap((page) => page.courses) ?? [];
+  const selectedCourse =
+    selectedCourseQuery.data ??
+    (composerCourseId ? courses.find((course) => course.id === composerCourseId) : undefined);
   const { copy, language } = useLanguage();
   const [courseName, setCourseName] = useState("");
   const [platform, setPlatform] = useState("");
