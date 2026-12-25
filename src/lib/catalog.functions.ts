@@ -146,38 +146,11 @@ export const publishComment = createServerFn({ method: "POST" })
       throw new Error("Tu comentario contiene lenguaje inapropiado y no puede ser publicado.");
     }
     const { db } = await import("@/db");
-    const { courseComments, signInAttempts } = await import("../../drizzle/schema");
-    const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const ip =
-      getRequestHeader("x-nf-client-connection-ip") ??
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-    const rateKey = `comment:${ip}`;
-    const now = new Date();
-    const windowMs = 15 * 60 * 1000;
-    const limit = 5;
-    const [existing] = await db
-      .select()
-      .from(signInAttempts)
-      .where(eq(signInAttempts.key, rateKey))
-      .limit(1);
-    if (!existing || now.getTime() - existing.window_start.getTime() > windowMs) {
-      await db
-        .insert(signInAttempts)
-        .values({ key: rateKey, attempts: 1, window_start: now })
-        .onConflictDoUpdate({
-          target: signInAttempts.key,
-          set: { attempts: 1, window_start: now },
-        });
-    } else if (existing.attempts >= limit) {
-      throw new Error("Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.");
-    } else {
-      await db
-        .update(signInAttempts)
-        .set({ attempts: existing.attempts + 1 })
-        .where(eq(signInAttempts.key, rateKey));
-    }
+    const { courseComments } = await import("../../drizzle/schema");
+    const { getTrustedClientIp } = await import("./client-ip.server");
+    const { enforceCommentRateLimit } = await import("./rate-limit.server");
+    const ip = getTrustedClientIp();
+    await enforceCommentRateLimit(db, ip);
     try {
       await db.insert(courseComments).values({
         course_id: data.courseId,
