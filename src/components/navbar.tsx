@@ -28,7 +28,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
       <nav
-        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8"
+        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 md:flex-nowrap lg:px-8"
         aria-label={copy.nav.main}
       >
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={copy.nav.home}>
@@ -44,10 +44,23 @@ export function Navbar() {
           </span>
         </Link>
 
-        <form
-          onSubmit={handleSearch}
-          className="order-3 w-full md:order-2 md:mx-auto md:w-auto md:flex-1"
-        >
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+          <LanguageSwitcher />
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openReviewComposer()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
+              aria-label={copy.personal.add}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              <span className="hidden lg:inline">{copy.personal.add}</span>
+            </button>
+          )}
+          {isAdmin && <ProfileDialog />}
+        </div>
+
+        <form onSubmit={handleSearch} className="w-full md:ml-auto md:max-w-xl md:flex-1">
           <label htmlFor="global-course-search" className="sr-only">
             {copy.nav.searchLabel}
           </label>
@@ -73,22 +86,6 @@ export function Navbar() {
             </button>
           </div>
         </form>
-
-        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 md:order-3 md:ml-0">
-          <LanguageSwitcher />
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => openReviewComposer()}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-glow transition-all hover:-translate-y-0.5 hover:bg-primary-hover"
-              aria-label={copy.personal.add}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              <span className="hidden lg:inline">{copy.personal.add}</span>
-            </button>
-          )}
-          {isAdmin && <ProfileDialog />}
-        </div>
       </nav>
     </header>
   );
