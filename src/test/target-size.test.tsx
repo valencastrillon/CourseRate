@@ -43,11 +43,8 @@ function renderWithProviders(ui: React.ReactElement, language: Language = "es") 
     },
   });
   const courseRateValue: CourseRateContextValue = {
-    courses: [],
     isAdmin: false,
     isSaving: false,
-    hasMoreCourses: false,
-    loadMoreCourses: vi.fn(),
     reviews: [],
     helpfulReviewIds: [],
     isComposerOpen: false,

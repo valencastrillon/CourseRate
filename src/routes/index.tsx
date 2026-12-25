@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { HomePage } from "@/components/home-page";
+import { catalogOptions } from "@/lib/catalog-queries";
 
 const courseSearchSchema = z.object({
   q: z.string().optional(),
@@ -11,6 +12,8 @@ const courseSearchSchema = z.object({
 
 export const Route = createFileRoute("/")({
   validateSearch: courseSearchSchema,
+  loader: ({ context }) =>
+    context.queryClient.ensureInfiniteQueryData(catalogOptions()).then(() => undefined),
   head: () => ({
     meta: [
       { title: "CourseRate — Reseñas de cursos de tecnología" },

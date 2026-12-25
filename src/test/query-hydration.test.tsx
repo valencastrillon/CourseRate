@@ -214,14 +214,11 @@ describe("QueryClient SSR hydration freshness and mutation cleanup", () => {
         <LanguageProvider>
           <CourseRateContext.Provider
             value={{
-              courses: [sampleCourse],
               reviews: [],
               helpfulReviewIds: [],
               toggleHelpful: () => {},
               isAdmin: true,
               isSaving: false,
-              hasMoreCourses: false,
-              loadMoreCourses: () => {},
               isComposerOpen: false,
               composerCourseId: null,
               addReview: async () => sampleCourse.id,

@@ -1,9 +1,8 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { useHydrated, useParams } from "@tanstack/react-router";
+import { useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CourseRateContext } from "@/lib/course-rate-context";
-import { catalogOptions, courseOptions } from "@/lib/catalog-queries";
 import { getAdminStatus } from "@/lib/admin.functions";
 import { saveOwnerCourse } from "@/lib/catalog.functions";
 import { requireOwner } from "@/lib/personal-courses";
@@ -11,13 +10,6 @@ import type { NewReviewInput } from "@/lib/courses";
 
 export function CourseRateProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const catalog = useInfiniteQuery(catalogOptions());
-  const params = useParams({ strict: false });
-  const courseId = "courseId" in params ? params.courseId : "";
-  const detail = useQuery({ ...courseOptions(courseId ?? ""), enabled: Boolean(courseId) });
-  const courses = catalog.data?.pages.flatMap((page) => page.courses) ?? [];
-  if (detail.data && !courses.some((course) => course.id === detail.data?.id))
-    courses.push(detail.data);
   const hydrated = useHydrated();
   const statusFn = useServerFn(getAdminStatus);
   const status = useQuery({
@@ -51,20 +43,14 @@ export function CourseRateProvider({ children }: { children: ReactNode }) {
     },
     [isAdmin],
   );
-  if (catalog.isError) throw catalog.error;
   return (
     <CourseRateContext.Provider
       value={{
-        courses,
         reviews: [],
         helpfulReviewIds: [],
         toggleHelpful: () => {},
         isAdmin,
         isSaving: mutation.isPending,
-        hasMoreCourses: catalog.hasNextPage,
-        loadMoreCourses: () => {
-          void catalog.fetchNextPage();
-        },
         isComposerOpen: isComposerOpen && isAdmin,
         composerCourseId,
         addReview,

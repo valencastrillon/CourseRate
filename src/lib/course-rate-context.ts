@@ -1,13 +1,10 @@
 import { createContext, useContext } from "react";
 
-import type { Course, NewReviewInput, Review } from "@/lib/courses";
+import type { NewReviewInput, Review } from "@/lib/courses";
 
 export interface CourseRateContextValue {
-  courses: Course[];
   isAdmin: boolean;
   isSaving: boolean;
-  hasMoreCourses: boolean;
-  loadMoreCourses: () => void;
   reviews: Review[];
   helpfulReviewIds: string[];
   isComposerOpen: boolean;
