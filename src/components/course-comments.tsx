@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { commentsOptions } from "@/lib/catalog-queries";
 import { publishComment } from "@/lib/catalog.functions";
+import { isCommentRateLimitError } from "@/lib/personal-courses";
 import { useLanguage } from "@/lib/language-context";
 import { getInitials } from "@/lib/courses";
 import { toast } from "sonner";
@@ -21,7 +22,10 @@ export function CourseComments({ courseId }: { courseId: string }) {
       await queryClient.invalidateQueries({ queryKey: ["comments", courseId] });
       toast.success(copy.personal.commentPublished);
     },
-    onError: () => setError(copy.personal.error),
+    onError: (err) =>
+      setError(
+        isCommentRateLimitError(err) ? copy.personal.commentRateLimited : copy.personal.error,
+      ),
   });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

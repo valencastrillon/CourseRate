@@ -31,6 +31,11 @@ export const visitorCommentSchema = z
     author: input.anonymous || !input.author ? "Anónimo" : input.author,
     comment: input.comment,
   }));
+export const COMMENT_RATE_LIMIT_ERROR =
+  "Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.";
+export function isCommentRateLimitError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(COMMENT_RATE_LIMIT_ERROR);
+}
 export function requireOwner(isAdmin: boolean) {
   if (!isAdmin) throw new Error("Acceso exclusivo de la administradora.");
 }
