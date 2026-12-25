@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { count, desc, eq } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 import { ownerCourseSchema, visitorCommentSchema } from "./personal-courses";
 
 export const getCatalog = createServerFn({ method: "GET" })
@@ -154,29 +154,24 @@ export const publishComment = createServerFn({ method: "POST" })
       getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
       "unknown";
     const rateKey = `comment:${ip}`;
-    const now = new Date();
-    const windowMs = 15 * 60 * 1000;
     const limit = 5;
-    const [existing] = await db
-      .select()
-      .from(signInAttempts)
-      .where(eq(signInAttempts.key, rateKey))
-      .limit(1);
-    if (!existing || now.getTime() - existing.window_start.getTime() > windowMs) {
-      await db
-        .insert(signInAttempts)
-        .values({ key: rateKey, attempts: 1, window_start: now })
-        .onConflictDoUpdate({
-          target: signInAttempts.key,
-          set: { attempts: 1, window_start: now },
-        });
-    } else if (existing.attempts >= limit) {
+    const [attemptRow] = await db
+      .insert(signInAttempts)
+      .values({
+        key: rateKey,
+        attempts: 1,
+        window_start: sql`now()`,
+      })
+      .onConflictDoUpdate({
+        target: signInAttempts.key,
+        set: {
+          attempts: sql`CASE WHEN ${signInAttempts.window_start} < now() - interval '15 minutes' THEN 1 ELSE ${signInAttempts.attempts} + 1 END`,
+          window_start: sql`CASE WHEN ${signInAttempts.window_start} < now() - interval '15 minutes' THEN now() ELSE ${signInAttempts.window_start} END`,
+        },
+      })
+      .returning({ attempts: signInAttempts.attempts });
+    if (!attemptRow || attemptRow.attempts > limit) {
       throw new Error("Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.");
-    } else {
-      await db
-        .update(signInAttempts)
-        .set({ attempts: existing.attempts + 1 })
-        .where(eq(signInAttempts.key, rateKey));
     }
     try {
       await db.insert(courseComments).values({
