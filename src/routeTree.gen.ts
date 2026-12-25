@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MiPanelRouteImport } from './routes/mi-panel'
 import { Route as CursosCourseIdRouteImport } from './routes/cursos/$courseId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MiPanelRoute = MiPanelRouteImport.update({
+  id: '/mi-panel',
+  path: '/mi-panel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CursosCourseIdRoute = CursosCourseIdRouteImport.update({
@@ -25,27 +31,31 @@ const CursosCourseIdRoute = CursosCourseIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mi-panel': typeof MiPanelRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mi-panel': typeof MiPanelRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mi-panel': typeof MiPanelRoute
   '/cursos/$courseId': typeof CursosCourseIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cursos/$courseId'
+  fullPaths: '/' | '/mi-panel' | '/cursos/$courseId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cursos/$courseId'
-  id: '__root__' | '/' | '/cursos/$courseId'
+  to: '/' | '/mi-panel' | '/cursos/$courseId'
+  id: '__root__' | '/' | '/mi-panel' | '/cursos/$courseId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  MiPanelRoute: typeof MiPanelRoute
   CursosCourseIdRoute: typeof CursosCourseIdRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mi-panel': {
+      id: '/mi-panel'
+      path: '/mi-panel'
+      fullPath: '/mi-panel'
+      preLoaderRoute: typeof MiPanelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cursos/$courseId': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  MiPanelRoute: MiPanelRoute,
   CursosCourseIdRoute: CursosCourseIdRoute,
 }
 export const routeTree = rootRouteImport

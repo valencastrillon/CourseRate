@@ -69,7 +69,7 @@ export function ProfileDialog() {
         </button>
       </DialogTrigger>
       <DialogContent className="rounded-2xl bg-card sm:max-w-md" closeLabel={copy.common.close}>
-        <DialogHeader>
+        <DialogHeader className="pr-10">
           <DialogTitle>{copy.personal.access}</DialogTitle>
           <DialogDescription>{copy.personal.loginDescription}</DialogDescription>
         </DialogHeader>

@@ -30,7 +30,9 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
       setConfirmDelete(false);
-      navigate({ to: "/" });
+      await navigate({ to: "/" });
+      queryClient.removeQueries({ queryKey: ["course", courseId] });
+      queryClient.removeQueries({ queryKey: ["comments", courseId] });
     },
     onError: () => toast.error(copy.personal.error),
   });
@@ -153,7 +155,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       </div>
       <Dialog open={confirmDelete && isAdmin} onOpenChange={setConfirmDelete}>
         <DialogContent closeLabel={copy.common.close} className="rounded-2xl bg-card">
-          <DialogHeader>
+          <DialogHeader className="pr-10">
             <DialogTitle>{copy.personal.deleteTitle}</DialogTitle>
             <DialogDescription>{copy.personal.deleteDescription}</DialogDescription>
           </DialogHeader>

@@ -1,20 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { count, desc, eq } from "drizzle-orm";
-import { ownerCourseSchema, visitorCommentSchema } from "./personal-courses";
+import {
+  COMMENT_RATE_LIMIT_ERROR,
+  ownerCourseSchema,
+  visitorCommentSchema,
+} from "./personal-courses";
 
 export const getCatalog = createServerFn({ method: "GET" })
   .inputValidator(z.object({ offset: z.number().int().min(0) }))
   .handler(async ({ data }) => {
     const { db } = await import("@/db");
     const { courses } = await import("../../drizzle/schema");
-    const [{ total }] = await db.select({ total: count() }).from(courses);
-    const rows = await db
-      .select()
-      .from(courses)
-      .orderBy(desc(courses.created_at), courses.id)
-      .limit(50)
-      .offset(data.offset);
+    const [countResult, rows] = await Promise.all([
+      db.select({ total: count() }).from(courses),
+      db
+        .select()
+        .from(courses)
+        .orderBy(desc(courses.created_at), courses.id)
+        .limit(50)
+        .offset(data.offset),
+    ]);
+    const total = countResult[0]?.total ?? 0;
     const { mapCourse } = await import("./catalog.server");
     const mapped = rows.map((row) =>
       mapCourse({
@@ -84,24 +91,27 @@ export const getCourseComments = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { db } = await import("@/db");
     const { courseComments } = await import("../../drizzle/schema");
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(courseComments)
-      .where(eq(courseComments.course_id, data.courseId));
-    const rows = await db
-      .select({
-        id: courseComments.id,
-        course_id: courseComments.course_id,
-        author: courseComments.author,
-        comment: courseComments.comment,
-        created_at: courseComments.created_at,
-        is_example: courseComments.is_example,
-      })
-      .from(courseComments)
-      .where(eq(courseComments.course_id, data.courseId))
-      .orderBy(desc(courseComments.created_at), courseComments.id)
-      .limit(20)
-      .offset(data.offset);
+    const [countResult, rows] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(courseComments)
+        .where(eq(courseComments.course_id, data.courseId)),
+      db
+        .select({
+          id: courseComments.id,
+          course_id: courseComments.course_id,
+          author: courseComments.author,
+          comment: courseComments.comment,
+          created_at: courseComments.created_at,
+          is_example: courseComments.is_example,
+        })
+        .from(courseComments)
+        .where(eq(courseComments.course_id, data.courseId))
+        .orderBy(desc(courseComments.created_at), courseComments.id)
+        .limit(20)
+        .offset(data.offset),
+    ]);
+    const total = countResult[0]?.total ?? 0;
     const comments = rows.map((c) => ({
       ...c,
       created_at: c.created_at.toISOString(),
@@ -145,39 +155,16 @@ export const publishComment = createServerFn({ method: "POST" })
     if (containsProfanity(data.author) || containsProfanity(data.comment)) {
       throw new Error("Tu comentario contiene lenguaje inapropiado y no puede ser publicado.");
     }
-    const { db } = await import("@/db");
-    const { courseComments, signInAttempts } = await import("../../drizzle/schema");
-    const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const ip =
-      getRequestHeader("x-nf-client-connection-ip") ??
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-    const rateKey = `comment:${ip}`;
-    const now = new Date();
-    const windowMs = 15 * 60 * 1000;
-    const limit = 5;
-    const [existing] = await db
-      .select()
-      .from(signInAttempts)
-      .where(eq(signInAttempts.key, rateKey))
-      .limit(1);
-    if (!existing || now.getTime() - existing.window_start.getTime() > windowMs) {
-      await db
-        .insert(signInAttempts)
-        .values({ key: rateKey, attempts: 1, window_start: now })
-        .onConflictDoUpdate({
-          target: signInAttempts.key,
-          set: { attempts: 1, window_start: now },
-        });
-    } else if (existing.attempts >= limit) {
-      throw new Error("Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.");
-    } else {
-      await db
-        .update(signInAttempts)
-        .set({ attempts: existing.attempts + 1 })
-        .where(eq(signInAttempts.key, rateKey));
+    const { checkRateLimits, getClientIp } = await import("./rate-limit.server");
+    const allowed = await checkRateLimits([
+      { key: `comment:${getClientIp()}`, limit: 5, windowMs: 15 * 60 * 1000 },
+      { key: "comment-global", limit: 50, windowMs: 60 * 60 * 1000 },
+    ]);
+    if (!allowed) {
+      throw new Error(COMMENT_RATE_LIMIT_ERROR);
     }
+    const { db } = await import("@/db");
+    const { courseComments } = await import("../../drizzle/schema");
     try {
       await db.insert(courseComments).values({
         course_id: data.courseId,

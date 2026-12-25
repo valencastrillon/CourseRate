@@ -24,9 +24,9 @@ import { getCourseInstructor, getCourseTitle } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
 const fieldClassName =
-  "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-hidden transition placeholder:text-muted-foreground focus:border-primary/60 focus:ring-3 focus:ring-primary/10 read-only:opacity-70";
+  "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground transition placeholder:text-muted-foreground read-only:opacity-70";
 const textAreaClassName =
-  "mt-2 min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-6 text-foreground outline-hidden transition placeholder:text-muted-foreground focus:border-primary/60 focus:ring-3 focus:ring-primary/10";
+  "mt-2 min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-6 text-foreground transition placeholder:text-muted-foreground";
 
 export function ReviewComposer() {
   const navigate = useNavigate();
@@ -123,7 +123,7 @@ export function ReviewComposer() {
         className="max-h-[92vh] max-w-2xl gap-0 overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-panel"
         closeLabel={copy.common.close}
       >
-        <div className="border-b border-border px-6 py-5 pr-12 sm:px-7">
+        <div className="border-b border-border px-6 py-5 pr-14 sm:pl-7">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">{copy.composer.title}</DialogTitle>
             <DialogDescription className="mt-1 leading-5">
