@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, SearchX, Sparkles } from "lucide-react";
@@ -32,7 +33,10 @@ export function HomePage({
   const navigate = useNavigate({ from: "/" });
   const catalog = useInfiniteQuery(catalogOptions());
   if (catalog.isError) throw catalog.error;
-  const courses = catalog.data?.pages.flatMap((page) => page.courses) ?? [];
+  const courses = useMemo(
+    () => catalog.data?.pages.flatMap((page) => page.courses) ?? [],
+    [catalog.data?.pages],
+  );
   const hasMoreCourses = catalog.hasNextPage;
   const loadMoreCourses = () => {
     void catalog.fetchNextPage();
@@ -41,12 +45,16 @@ export function HomePage({
   const { copy, language } = useLanguage();
   const activeCategory = FILTER_CATEGORIES.find((item) => item === category) ?? "Todas";
   const minRating = Number.isFinite(rawMinRating) ? Math.max(0, Math.min(5, rawMinRating)) : 0;
-  const filteredCourses = filterCourses(courses, {
-    query,
-    category: activeCategory,
-    minRating,
-    getLocalizedSearchText: (course) => getCourseSearchText(course, language),
-  }).sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount);
+  const filteredCourses = useMemo(
+    () =>
+      filterCourses(courses, {
+        query,
+        category: activeCategory,
+        minRating,
+        getLocalizedSearchText: (course) => getCourseSearchText(course, language),
+      }).sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount),
+    [courses, query, activeCategory, minRating, language],
+  );
   const filteredCourseIds = new Set(filteredCourses.map((course) => course.id));
   const recentReviews = reviews
     .filter((review) => filteredCourseIds.has(review.courseId))

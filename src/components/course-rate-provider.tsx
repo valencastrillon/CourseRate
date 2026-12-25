@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CourseRateContext } from "@/lib/course-rate-context";
 import { getAdminStatus } from "@/lib/admin.functions";
 import { saveOwnerCourse } from "@/lib/catalog.functions";
-import { requireOwner } from "@/lib/personal-courses";
+import { requireOwner } from "@/lib/personal-course-rules";
 import type { NewReviewInput } from "@/lib/courses";
 
 export function CourseRateProvider({ children }: { children: ReactNode }) {

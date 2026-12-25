@@ -8,16 +8,33 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { BookOpenCheck } from "lucide-react";
 
 import appCss from "../styles.css?url";
 import { CourseRateProvider } from "@/components/course-rate-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { Navbar } from "@/components/navbar";
-import { ReviewComposer } from "@/components/review-composer";
 import { Toaster } from "@/components/ui/sonner";
+import { useCourseRate } from "@/lib/course-rate-context";
 import { useLanguage } from "@/lib/language-context";
+
+const ReviewComposer = lazy(() =>
+  import("@/components/review-composer").then((module) => ({
+    default: module.ReviewComposer,
+  })),
+);
+
+export function ReviewComposerSlot() {
+  const { isComposerOpen } = useCourseRate();
+  if (!isComposerOpen) return null;
+
+  return (
+    <Suspense fallback={null}>
+      <ReviewComposer />
+    </Suspense>
+  );
+}
 
 function NotFoundComponent() {
   const { copy } = useLanguage();
@@ -158,7 +175,7 @@ function RootComponent() {
             </div>
           </footer>
         </div>
-        <ReviewComposer />
+        <ReviewComposerSlot />
         <Toaster theme="dark" position="bottom-right" />
       </CourseRateProvider>
     </QueryClientProvider>

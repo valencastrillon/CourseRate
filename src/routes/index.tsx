@@ -1,17 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { HomePage } from "@/components/home-page";
 import { catalogOptions } from "@/lib/catalog-queries";
-
-const courseSearchSchema = z.object({
-  q: z.string().optional(),
-  categoria: z.string().optional(),
-  estrellas: z.coerce.number().optional(),
-});
+import { parseCourseSearch } from "@/lib/course-search";
 
 export const Route = createFileRoute("/")({
-  validateSearch: courseSearchSchema,
+  validateSearch: parseCourseSearch,
   loader: ({ context }) =>
     context.queryClient.ensureInfiniteQueryData(catalogOptions()).then(() => undefined),
   head: () => ({
