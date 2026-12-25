@@ -55,7 +55,7 @@ function renderNavbar(options: { isAdmin?: boolean; language?: Language } = {}) 
     helpfulReviewIds: [],
     isComposerOpen: false,
     composerCourseId: null,
-    addReview: vi.fn(async () => "course-1"),
+    addReview: vi.fn(async () => ({ ok: true as const, courseId: "course-1" })),
     toggleHelpful: vi.fn(),
     openReviewComposer,
     closeReviewComposer: vi.fn(),

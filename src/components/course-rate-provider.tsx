@@ -5,8 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CourseRateContext } from "@/lib/course-rate-context";
 import { getAdminStatus } from "@/lib/admin.functions";
 import { saveOwnerCourse } from "@/lib/catalog.functions";
-import { requireOwner } from "@/lib/personal-course-rules";
 import type { NewReviewInput } from "@/lib/courses";
+import type { SaveOwnerCourseResult } from "@/lib/form-errors";
 
 export function CourseRateProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -24,15 +24,18 @@ export function CourseRateProvider({ children }: { children: ReactNode }) {
   const save = useServerFn(saveOwnerCourse);
   const mutation = useMutation({
     mutationFn: save,
-    onSuccess: async () => {
+    onSuccess: async (result) => {
+      if (!result.ok) return;
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
         queryClient.invalidateQueries({ queryKey: ["course"] }),
       ]);
     },
   });
-  const addReview = async (input: NewReviewInput) => {
-    requireOwner(isAdmin);
+  const addReview = async (input: NewReviewInput): Promise<SaveOwnerCourseResult> => {
+    if (!isAdmin) {
+      return { ok: false, code: "unauthorized" };
+    }
     return mutation.mutateAsync({ data: input });
   };
   const openReviewComposer = useCallback(

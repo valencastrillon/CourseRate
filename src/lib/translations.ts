@@ -215,6 +215,41 @@ const es = {
     footerTagline: "Decisiones de aprendizaje con contexto, no con publicidad.",
     footerNote: "Hecho para aprender mejor.",
   },
+  validation: {
+    form: {
+      validation: "Revisa los campos marcados antes de enviar.",
+      profanity:
+        "Tu comentario incluye lenguaje inapropiado. Edita el texto para poder publicarlo.",
+      rate_limit:
+        "Has enviado demasiados comentarios. Espera unos minutos antes de intentarlo de nuevo.",
+      course_not_found: "No encontramos este curso. Recarga la página e inténtalo de nuevo.",
+      unauthorized:
+        "Tu sesión de administradora no está activa. Vuelve a iniciar sesión para guardar.",
+    },
+    fields: {
+      course_name_required:
+        "Escribe el nombre del curso (no puede quedar vacío ni solo con espacios).",
+      course_name_too_long: "El nombre del curso debe tener como máximo 200 caracteres.",
+      platform_required: "Indica la plataforma del curso, por ejemplo Udemy o Coursera.",
+      platform_too_long: "La plataforma debe tener como máximo 100 caracteres.",
+      instructor_too_long: "El nombre del instructor debe tener como máximo 150 caracteres.",
+      category_invalid: "Selecciona una categoría válida de la lista.",
+      course_url_invalid:
+        "Ingresa un enlace válido que empiece por http:// o https://, o deja el campo vacío.",
+      rating_required: "Selecciona una puntuación de 1 a 5 estrellas.",
+      status_invalid: "Selecciona un estado válido para el curso.",
+      pros_too_long: "Los pros deben tener como máximo 2000 caracteres.",
+      cons_too_long: "Las contras deben tener como máximo 2000 caracteres.",
+      verdict_too_short:
+        "Escribe al menos 20 caracteres (sin contar espacios al inicio o al final).",
+      verdict_too_long: "El comentario general debe tener como máximo 4000 caracteres.",
+      author_too_long: "Tu nombre debe tener como máximo 80 caracteres.",
+      comment_too_short:
+        "Escribe al menos 3 caracteres (sin contar espacios al inicio o al final).",
+      comment_too_long: "Tu comentario debe tener como máximo 2000 caracteres.",
+      invalid_value: "Revisa este campo e ingresa un valor válido.",
+    },
+  },
 };
 
 const en: typeof es = {
@@ -429,6 +464,36 @@ const en: typeof es = {
     retry: "Try again",
     footerTagline: "Learning decisions with context, not advertising.",
     footerNote: "Made to help you learn better.",
+  },
+  validation: {
+    form: {
+      validation: "Review the highlighted fields before submitting.",
+      profanity: "Your comment contains inappropriate language. Edit the text to publish it.",
+      rate_limit:
+        "You have posted too many comments. Please wait a few minutes before trying again.",
+      course_not_found: "We couldn't find this course. Reload the page and try again.",
+      unauthorized: "Your administrator session is not active. Sign in again to save.",
+    },
+    fields: {
+      course_name_required: "Enter the course name (it cannot be blank or only spaces).",
+      course_name_too_long: "The course name must be 200 characters or fewer.",
+      platform_required: "Enter the course platform, for example Udemy or Coursera.",
+      platform_too_long: "The platform must be 100 characters or fewer.",
+      instructor_too_long: "The instructor name must be 150 characters or fewer.",
+      category_invalid: "Select a valid category from the list.",
+      course_url_invalid:
+        "Enter a valid link starting with http:// or https://, or leave the field blank.",
+      rating_required: "Select a rating from 1 to 5 stars.",
+      status_invalid: "Select a valid course status.",
+      pros_too_long: "Pros must be 2000 characters or fewer.",
+      cons_too_long: "Cons must be 2000 characters or fewer.",
+      verdict_too_short: "Write at least 20 characters (excluding leading or trailing spaces).",
+      verdict_too_long: "The general comment must be 4000 characters or fewer.",
+      author_too_long: "Your name must be 80 characters or fewer.",
+      comment_too_short: "Write at least 3 characters (excluding leading or trailing spaces).",
+      comment_too_long: "Your comment must be 2000 characters or fewer.",
+      invalid_value: "Check this field and enter a valid value.",
+    },
   },
 };
 

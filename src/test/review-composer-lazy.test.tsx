@@ -51,7 +51,7 @@ function renderSlot({
             isSaving: false,
             isComposerOpen,
             composerCourseId,
-            addReview: vi.fn().mockResolvedValue("react-basics-meta"),
+            addReview: vi.fn().mockResolvedValue({ ok: true, courseId: "react-basics-meta" }),
             openReviewComposer: vi.fn(),
             closeReviewComposer: vi.fn(),
           }}

@@ -221,7 +221,7 @@ describe("QueryClient SSR hydration freshness and mutation cleanup", () => {
               isSaving: false,
               isComposerOpen: false,
               composerCourseId: null,
-              addReview: async () => sampleCourse.id,
+              addReview: async () => ({ ok: true as const, courseId: sampleCourse.id }),
               openReviewComposer: () => {},
               closeReviewComposer: () => {},
             }}
