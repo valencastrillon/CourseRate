@@ -155,7 +155,7 @@ export function CourseDetail({ courseId }: { courseId: string }) {
       </div>
       <Dialog open={confirmDelete && isAdmin} onOpenChange={setConfirmDelete}>
         <DialogContent closeLabel={copy.common.close} className="rounded-2xl bg-card">
-          <DialogHeader>
+          <DialogHeader className="pr-10">
             <DialogTitle>{copy.personal.deleteTitle}</DialogTitle>
             <DialogDescription>{copy.personal.deleteDescription}</DialogDescription>
           </DialogHeader>

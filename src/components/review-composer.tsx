@@ -123,7 +123,7 @@ export function ReviewComposer() {
         className="max-h-[92vh] max-w-2xl gap-0 overflow-y-auto rounded-2xl border-border bg-card p-0 shadow-panel"
         closeLabel={copy.common.close}
       >
-        <div className="border-b border-border px-6 py-5 pr-12 sm:px-7">
+        <div className="border-b border-border px-6 py-5 pr-14 sm:pl-7">
           <DialogHeader>
             <DialogTitle className="font-display text-xl">{copy.composer.title}</DialogTitle>
             <DialogDescription className="mt-1 leading-5">
