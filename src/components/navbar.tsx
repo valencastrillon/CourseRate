@@ -87,7 +87,7 @@ export function Navbar() {
               <span className="hidden lg:inline">{copy.personal.add}</span>
             </button>
           )}
-          <ProfileDialog />
+          {isAdmin && <ProfileDialog />}
         </div>
       </nav>
     </header>
