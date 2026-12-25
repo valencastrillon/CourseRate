@@ -12,13 +12,16 @@ export const getCatalog = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { db } = await import("@/db");
     const { courses } = await import("../../drizzle/schema");
-    const [{ total }] = await db.select({ total: count() }).from(courses);
-    const rows = await db
-      .select()
-      .from(courses)
-      .orderBy(desc(courses.created_at), courses.id)
-      .limit(50)
-      .offset(data.offset);
+    const [countResult, rows] = await Promise.all([
+      db.select({ total: count() }).from(courses),
+      db
+        .select()
+        .from(courses)
+        .orderBy(desc(courses.created_at), courses.id)
+        .limit(50)
+        .offset(data.offset),
+    ]);
+    const total = countResult[0]?.total ?? 0;
     const { mapCourse } = await import("./catalog.server");
     const mapped = rows.map((row) =>
       mapCourse({
@@ -88,24 +91,27 @@ export const getCourseComments = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { db } = await import("@/db");
     const { courseComments } = await import("../../drizzle/schema");
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(courseComments)
-      .where(eq(courseComments.course_id, data.courseId));
-    const rows = await db
-      .select({
-        id: courseComments.id,
-        course_id: courseComments.course_id,
-        author: courseComments.author,
-        comment: courseComments.comment,
-        created_at: courseComments.created_at,
-        is_example: courseComments.is_example,
-      })
-      .from(courseComments)
-      .where(eq(courseComments.course_id, data.courseId))
-      .orderBy(desc(courseComments.created_at), courseComments.id)
-      .limit(20)
-      .offset(data.offset);
+    const [countResult, rows] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(courseComments)
+        .where(eq(courseComments.course_id, data.courseId)),
+      db
+        .select({
+          id: courseComments.id,
+          course_id: courseComments.course_id,
+          author: courseComments.author,
+          comment: courseComments.comment,
+          created_at: courseComments.created_at,
+          is_example: courseComments.is_example,
+        })
+        .from(courseComments)
+        .where(eq(courseComments.course_id, data.courseId))
+        .orderBy(desc(courseComments.created_at), courseComments.id)
+        .limit(20)
+        .offset(data.offset),
+    ]);
+    const total = countResult[0]?.total ?? 0;
     const comments = rows.map((c) => ({
       ...c,
       created_at: c.created_at.toISOString(),
