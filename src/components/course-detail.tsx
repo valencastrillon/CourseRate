@@ -30,7 +30,9 @@ export function CourseDetail({ courseId }: { courseId: string }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
       setConfirmDelete(false);
-      navigate({ to: "/" });
+      await navigate({ to: "/" });
+      queryClient.removeQueries({ queryKey: ["course", courseId] });
+      queryClient.removeQueries({ queryKey: ["comments", courseId] });
     },
     onError: () => toast.error(copy.personal.error),
   });
