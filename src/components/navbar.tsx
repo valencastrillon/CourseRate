@@ -62,7 +62,7 @@ export function Navbar() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={copy.nav.searchPlaceholder}
-              className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-12 text-sm text-foreground shadow-sm outline-hidden transition placeholder:text-muted-foreground/70 focus:border-primary/60 focus:ring-3 focus:ring-primary/10"
+              className="h-10 w-full rounded-xl border border-input bg-card pl-10 pr-12 text-sm text-foreground shadow-sm transition placeholder:text-muted-foreground/70"
             />
             <button
               type="submit"
