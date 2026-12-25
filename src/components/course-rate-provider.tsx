@@ -6,7 +6,7 @@ import { CourseRateContext } from "@/lib/course-rate-context";
 import { catalogOptions, courseOptions } from "@/lib/catalog-queries";
 import { getAdminStatus } from "@/lib/admin.functions";
 import { saveOwnerCourse } from "@/lib/catalog.functions";
-import { requireOwner } from "@/lib/personal-courses";
+import { requireOwner } from "@/lib/personal-course-rules";
 import type { NewReviewInput } from "@/lib/courses";
 
 export function CourseRateProvider({ children }: { children: ReactNode }) {
