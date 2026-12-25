@@ -4,6 +4,7 @@ import type { SQL } from "drizzle-orm";
 import { courseComments, signInAttempts } from "../../drizzle/schema";
 
 const WINDOW_MS = 15 * 60 * 1000;
+const GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 const RATE_LIMIT_ERROR = "Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.";
 
 interface AttemptRow {
@@ -31,7 +32,16 @@ async function waitAtBarrier(): Promise<void> {
   state.barrierCount += 1;
   if (state.barrierCount >= state.barrierTarget) {
     const waiters = state.barrierWaiters.splice(0);
-    for (const resolve of waiters) resolve();
+    // All N requests are now in-flight at the rate-limit upsert simultaneously.
+    // Release waiters one tick apart to model PostgreSQL row-lock serialization
+    // and avoid Vitest's concurrent dynamic-import mocker re-entrancy bug on
+    // subsequent `await import("@/db")` calls.
+    void (async () => {
+      for (const resolve of waiters) {
+        await new Promise((r) => setTimeout(r, 0));
+        resolve();
+      }
+    })();
     return;
   }
   await new Promise<void>((resolve) => {
@@ -53,13 +63,16 @@ const mockDb = vi.hoisted(() => ({
           onConflictDoUpdate: (conflict: { target: unknown; set: Record<string, unknown> }) => ({
             returning: async (returning: Record<string, unknown>) => {
               state.capturedUpserts.push({ values, conflict, returning });
-              // Synchronize concurrent callers so all in-flight requests contend together
-              await waitAtBarrier();
-              // Atomic PostgreSQL INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING attempts
               const key = String(values["key"]);
+              // Synchronize concurrent callers on the per-IP bucket so all in-flight requests contend together
+              if (key.startsWith("comment:")) {
+                await waitAtBarrier();
+              }
+              // Atomic PostgreSQL INSERT ... ON CONFLICT (key) DO UPDATE ... RETURNING attempts
+              const windowMs = key === "comment-global" ? GLOBAL_WINDOW_MS : WINDOW_MS;
               const existing = state.attemptsByKey.get(key);
               const next: AttemptRow =
-                !existing || existing.windowStartMs < state.nowMs - WINDOW_MS
+                !existing || existing.windowStartMs < state.nowMs - windowMs
                   ? { attempts: 1, windowStartMs: state.nowMs }
                   : { attempts: existing.attempts + 1, windowStartMs: existing.windowStartMs };
               state.attemptsByKey.set(key, next);
@@ -151,31 +164,47 @@ describe("publishComment atomic per-IP rate limiting", () => {
     state.barrierWaiters = [];
   });
 
-  it("uses a single atomic INSERT ... ON CONFLICT DO UPDATE ... RETURNING query with PostgreSQL now()", async () => {
+  it("uses atomic INSERT ... ON CONFLICT DO UPDATE ... RETURNING queries with PostgreSQL now()", async () => {
     const result = await publishComment(makeComment(1));
     expect(result).toEqual({ ok: true });
     expect(mockDb.select).not.toHaveBeenCalled();
     expect(mockDb.update).not.toHaveBeenCalled();
-    expect(state.capturedUpserts).toHaveLength(1);
+    expect(state.capturedUpserts).toHaveLength(2);
 
     const dialect = new PgDialect();
-    const upsert = state.capturedUpserts[0]!;
-    expect(upsert.values["key"]).toBe("comment:203.0.113.42");
-    expect(upsert.values["attempts"]).toBe(1);
-    expect(dialect.sqlToQuery(upsert.values["window_start"] as SQL).sql).toBe("now()");
-    expect(upsert.conflict.target).toBe(signInAttempts.key);
-    expect(upsert.returning).toEqual({ attempts: signInAttempts.attempts });
+    const [perIpUpsert, globalUpsert] = state.capturedUpserts;
 
-    const attemptsSql = dialect.sqlToQuery(upsert.conflict.set["attempts"] as SQL).sql;
-    const windowStartSql = dialect.sqlToQuery(upsert.conflict.set["window_start"] as SQL).sql;
-    expect(attemptsSql).toContain(
-      `"sign_in_attempts"."window_start" < now() - interval '15 minutes'`,
+    expect(perIpUpsert!.values["key"]).toBe("comment:203.0.113.42");
+    expect(perIpUpsert!.values["attempts"]).toBe(1);
+    expect(dialect.sqlToQuery(perIpUpsert!.values["window_start"] as SQL).sql).toBe("now()");
+    expect(perIpUpsert!.conflict.target).toBe(signInAttempts.key);
+    expect(perIpUpsert!.returning).toEqual({ attempts: signInAttempts.attempts });
+
+    const perIpAttemptsQuery = dialect.sqlToQuery(perIpUpsert!.conflict.set["attempts"] as SQL);
+    const perIpWindowStartQuery = dialect.sqlToQuery(
+      perIpUpsert!.conflict.set["window_start"] as SQL,
     );
-    expect(attemptsSql).toContain(`THEN 1 ELSE "sign_in_attempts"."attempts" + 1 END`);
-    expect(windowStartSql).toContain(
-      `"sign_in_attempts"."window_start" < now() - interval '15 minutes'`,
+    expect(perIpAttemptsQuery.sql).toContain(
+      `"sign_in_attempts"."window_start" < now() - ($1 * interval '1 second')`,
     );
-    expect(windowStartSql).toContain(`THEN now() ELSE "sign_in_attempts"."window_start" END`);
+    expect(perIpAttemptsQuery.params).toEqual([900]);
+    expect(perIpAttemptsQuery.sql).toContain(`THEN 1 ELSE "sign_in_attempts"."attempts" + 1 END`);
+    expect(perIpWindowStartQuery.sql).toContain(
+      `"sign_in_attempts"."window_start" < now() - ($1 * interval '1 second')`,
+    );
+    expect(perIpWindowStartQuery.params).toEqual([900]);
+    expect(perIpWindowStartQuery.sql).toContain(
+      `THEN now() ELSE "sign_in_attempts"."window_start" END`,
+    );
+
+    expect(globalUpsert!.values["key"]).toBe("comment-global");
+    expect(globalUpsert!.values["attempts"]).toBe(1);
+    expect(dialect.sqlToQuery(globalUpsert!.values["window_start"] as SQL).sql).toBe("now()");
+    expect(globalUpsert!.conflict.target).toBe(signInAttempts.key);
+    expect(globalUpsert!.returning).toEqual({ attempts: signInAttempts.attempts });
+    expect(dialect.sqlToQuery(globalUpsert!.conflict.set["attempts"] as SQL).params).toEqual([
+      3600,
+    ]);
   });
 
   it("allows at most 5 of 12 concurrent requests from the same IP and rejects the rest", async () => {

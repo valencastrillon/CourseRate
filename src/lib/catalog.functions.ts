@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { count, desc, eq, sql } from "drizzle-orm";
-import { ownerCourseSchema, visitorCommentSchema } from "./personal-courses";
+import { count, desc, eq } from "drizzle-orm";
+import {
+  COMMENT_RATE_LIMIT_ERROR,
+  ownerCourseSchema,
+  visitorCommentSchema,
+} from "./personal-courses";
 
 export const getCatalog = createServerFn({ method: "GET" })
   .inputValidator(z.object({ offset: z.number().int().min(0) }))
@@ -145,34 +149,16 @@ export const publishComment = createServerFn({ method: "POST" })
     if (containsProfanity(data.author) || containsProfanity(data.comment)) {
       throw new Error("Tu comentario contiene lenguaje inapropiado y no puede ser publicado.");
     }
-    const { db } = await import("@/db");
-    const { courseComments, signInAttempts } = await import("../../drizzle/schema");
-    const { getRequestHeader } = await import("@tanstack/react-start/server");
-    const ip =
-      getRequestHeader("x-nf-client-connection-ip") ??
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      "unknown";
-    const rateKey = `comment:${ip}`;
-    const limit = 5;
-    const [attemptRow] = await db
-      .insert(signInAttempts)
-      .values({
-        key: rateKey,
-        attempts: 1,
-        window_start: sql`now()`,
-      })
-      .onConflictDoUpdate({
-        target: signInAttempts.key,
-        set: {
-          attempts: sql`CASE WHEN ${signInAttempts.window_start} < now() - interval '15 minutes' THEN 1 ELSE ${signInAttempts.attempts} + 1 END`,
-          window_start: sql`CASE WHEN ${signInAttempts.window_start} < now() - interval '15 minutes' THEN now() ELSE ${signInAttempts.window_start} END`,
-        },
-      })
-      .returning({ attempts: signInAttempts.attempts });
-    if (!attemptRow || attemptRow.attempts > limit) {
-      throw new Error("Has enviado demasiados comentarios. Intenta de nuevo en unos minutos.");
+    const { checkRateLimits, getClientIp } = await import("./rate-limit.server");
+    const allowed = await checkRateLimits([
+      { key: `comment:${getClientIp()}`, limit: 5, windowMs: 15 * 60 * 1000 },
+      { key: "comment-global", limit: 50, windowMs: 60 * 60 * 1000 },
+    ]);
+    if (!allowed) {
+      throw new Error(COMMENT_RATE_LIMIT_ERROR);
     }
+    const { db } = await import("@/db");
+    const { courseComments } = await import("../../drizzle/schema");
     try {
       await db.insert(courseComments).values({
         course_id: data.courseId,
