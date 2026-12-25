@@ -24,9 +24,9 @@ import { getCourseInstructor, getCourseTitle } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
 const fieldClassName =
-  "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground outline-hidden transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-3 focus:ring-primary/10 read-only:opacity-70";
+  "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground transition placeholder:text-muted-foreground/60 read-only:opacity-70";
 const textAreaClassName =
-  "mt-2 min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-6 text-foreground outline-hidden transition placeholder:text-muted-foreground/60 focus:border-primary/60 focus:ring-3 focus:ring-primary/10";
+  "mt-2 min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-6 text-foreground transition placeholder:text-muted-foreground/60";
 
 export function ReviewComposer() {
   const navigate = useNavigate();
