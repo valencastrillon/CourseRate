@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { commentsOptions } from "@/lib/catalog-queries";
 import { publishComment } from "@/lib/catalog.functions";
-import { isCommentRateLimitError } from "@/lib/personal-courses";
+import { isCommentRateLimitError } from "@/lib/personal-course-rules";
 import { useLanguage } from "@/lib/language-context";
 import { getInitials } from "@/lib/courses";
 import { toast } from "sonner";

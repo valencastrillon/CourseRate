@@ -1,16 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
 import { HomePage } from "@/components/home-page";
-
-const courseSearchSchema = z.object({
-  q: z.string().optional(),
-  categoria: z.string().optional(),
-  estrellas: z.coerce.number().optional(),
-});
+import { parseCourseSearch } from "@/lib/course-search";
 
 export const Route = createFileRoute("/")({
-  validateSearch: courseSearchSchema,
+  validateSearch: parseCourseSearch,
   head: () => ({
     meta: [
       { title: "CourseRate — Reseñas de cursos de tecnología" },
