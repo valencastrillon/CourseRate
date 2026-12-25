@@ -23,7 +23,7 @@ vi.mock("@/lib/catalog.functions", () => ({
   getCatalog: vi.fn(),
   getCourseComments: vi.fn(async () => ({ comments: [], total: 0, nextOffset: null })),
   getCourseData: vi.fn(),
-  publishComment: vi.fn(async () => ({ id: "comment-1" })),
+  publishComment: vi.fn(async () => ({ ok: true as const })),
   deleteOwnerCourse: vi.fn(),
 }));
 
@@ -52,7 +52,7 @@ function renderWithProviders(ui: React.ReactElement, language: Language = "es") 
     helpfulReviewIds: [],
     isComposerOpen: false,
     composerCourseId: null,
-    addReview: vi.fn(async () => "course-1"),
+    addReview: vi.fn(async () => ({ ok: true as const, courseId: "course-1" })),
     toggleHelpful: vi.fn(),
     openReviewComposer: vi.fn(),
     closeReviewComposer: vi.fn(),

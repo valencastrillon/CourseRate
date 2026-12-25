@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Send, Star } from "lucide-react";
 import { toast } from "sonner";
 
+import { FieldError, FormErrorAlert } from "@/components/form-error";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,17 @@ import {
 } from "@/components/ui/select";
 import { COURSE_CATEGORIES, type CourseCategory, type ReviewStatus } from "@/lib/courses";
 import { useCourseRate } from "@/lib/course-rate-context";
+import {
+  getFieldErrorMessage,
+  getFieldErrorProps,
+  getFormErrorMessage,
+  mapOwnerCourseIssues,
+  type FieldErrors,
+  type FormErrorCode,
+  type OwnerCourseField,
+} from "@/lib/form-errors";
 import { useLanguage } from "@/lib/language-context";
+import { ownerCourseSchema } from "@/lib/personal-courses";
 import { getCourseInstructor, getCourseTitle } from "@/lib/translations";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +38,32 @@ const fieldClassName =
   "mt-2 h-11 w-full rounded-xl border border-input bg-background px-3.5 text-sm text-foreground transition placeholder:text-muted-foreground/60 read-only:opacity-70";
 const textAreaClassName =
   "mt-2 min-h-24 w-full resize-y rounded-xl border border-input bg-background px-3.5 py-3 text-sm leading-6 text-foreground transition placeholder:text-muted-foreground/60";
+
+const COMPOSER_FIELD_ORDER: OwnerCourseField[] = [
+  "courseName",
+  "platform",
+  "instructor",
+  "category",
+  "courseUrl",
+  "rating",
+  "status",
+  "pros",
+  "cons",
+  "comment",
+];
+
+const COMPOSER_CONTROL_IDS: Record<OwnerCourseField, string> = {
+  courseName: "composer-course-name",
+  platform: "composer-platform",
+  instructor: "composer-instructor",
+  category: "composer-category",
+  courseUrl: "composer-course-url",
+  rating: "composer-rating-1",
+  status: "composer-status-Completado",
+  pros: "composer-pros",
+  cons: "composer-cons",
+  comment: "composer-comment",
+};
 
 export function ReviewComposer() {
   const navigate = useNavigate();
@@ -43,23 +80,53 @@ export function ReviewComposer() {
   const [hoveredRating, setHoveredRating] = useState(0);
   const [status, setStatus] = useState<ReviewStatus>("Completado");
   const anonymous = false;
-  const [ratingError, setRatingError] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<OwnerCourseField>>({});
+  const [formErrorCode, setFormErrorCode] = useState<FormErrorCode | null>(null);
+
+  const languageRef = useRef(language);
+  languageRef.current = language;
 
   useEffect(() => {
     if (!isComposerOpen) return;
+    const activeLanguage = languageRef.current;
     formRef.current?.reset();
-    setCourseName(selectedCourse ? getCourseTitle(selectedCourse, language) : "");
+    setCourseName(selectedCourse ? getCourseTitle(selectedCourse, activeLanguage) : "");
     setPlatform(selectedCourse?.platform ?? "");
-    setInstructor(selectedCourse ? getCourseInstructor(selectedCourse, language) : "");
+    setInstructor(selectedCourse ? getCourseInstructor(selectedCourse, activeLanguage) : "");
     setCategory(selectedCourse?.category ?? "Programación");
     setRating(selectedCourse?.isExample ? 0 : (selectedCourse?.rating ?? 0));
     setHoveredRating(0);
     setStatus(selectedCourse?.ownerStatus ?? "Completado");
-    setRatingError(false);
-  }, [isComposerOpen, selectedCourse, language]);
+    setFieldErrors({});
+    setFormErrorCode(null);
+  }, [isComposerOpen, selectedCourse]);
+
+  function clearFieldError(field: OwnerCourseField) {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      if (Object.keys(next).length === 0 && formErrorCode === "validation") {
+        setFormErrorCode(null);
+      }
+      return next;
+    });
+  }
+
+  function focusFirstInvalidField(errors: FieldErrors<OwnerCourseField>) {
+    const firstField = COMPOSER_FIELD_ORDER.find((field) => Boolean(errors[field]));
+    if (!firstField) return;
+    const control = formRef.current?.querySelector<HTMLElement>(
+      `#${COMPOSER_CONTROL_IDS[firstField]}`,
+    );
+    if (!control) return;
+    control.focus();
+    control.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+  }
 
   function handleCourseNameChange(value: string) {
     setCourseName(value);
+    clearFieldError("courseName");
     const matchingCourse = courses.find(
       (course) =>
         course.title.toLowerCase() === value.trim().toLowerCase() ||
@@ -69,15 +136,16 @@ export function ReviewComposer() {
       setPlatform(matchingCourse.platform);
       setInstructor(getCourseInstructor(matchingCourse, language));
       setCategory(matchingCourse.category);
+      clearFieldError("platform");
+      clearFieldError("instructor");
+      clearFieldError("category");
     }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (rating === 0) {
-      setRatingError(true);
-      return;
-    }
+    setFieldErrors({});
+    setFormErrorCode(null);
 
     const formData = new FormData(event.currentTarget);
     const matchingCourse = courses.find(
@@ -85,32 +153,52 @@ export function ReviewComposer() {
         course.title.toLowerCase() === courseName.trim().toLowerCase() ||
         getCourseTitle(course, language).toLowerCase() === courseName.trim().toLowerCase(),
     );
+    const payload = {
+      ...(selectedCourse ? { courseId: selectedCourse.id } : {}),
+      courseName: matchingCourse?.title ?? courseName,
+      platform,
+      instructor,
+      category,
+      courseUrl: String(formData.get("courseUrl") ?? ""),
+      rating,
+      status,
+      pros: String(formData.get("pros") ?? ""),
+      cons: String(formData.get("cons") ?? ""),
+      comment: String(formData.get("comment") ?? ""),
+      anonymous,
+      author: String(formData.get("author") ?? ""),
+    };
+
+    const parsed = ownerCourseSchema.safeParse(payload);
+    if (!parsed.success) {
+      const nextFieldErrors = mapOwnerCourseIssues(parsed.error);
+      setFieldErrors(nextFieldErrors);
+      setFormErrorCode("validation");
+      focusFirstInvalidField(nextFieldErrors);
+      return;
+    }
+
     try {
-      const courseId = await addReview({
-        ...(selectedCourse ? { courseId: selectedCourse.id } : {}),
-        courseName: matchingCourse?.title ?? courseName,
-        platform,
-        instructor,
-        category,
-        courseUrl: String(formData.get("courseUrl") ?? ""),
-        rating,
-        status,
-        pros: String(formData.get("pros") ?? ""),
-        cons: String(formData.get("cons") ?? ""),
-        comment: String(formData.get("comment") ?? ""),
-        anonymous,
-        author: String(formData.get("author") ?? ""),
-      });
+      const result = await addReview(payload);
+      if (!result.ok) {
+        const nextFieldErrors = result.fieldErrors ?? {};
+        setFieldErrors(nextFieldErrors);
+        setFormErrorCode(result.code);
+        focusFirstInvalidField(nextFieldErrors);
+        return;
+      }
 
       closeReviewComposer();
       toast.success(copy.personal.saved);
-      navigate({ to: "/cursos/$courseId", params: { courseId } });
+      navigate({ to: "/cursos/$courseId", params: { courseId: result.courseId } });
     } catch {
+      setFormErrorCode("unknown");
       toast.error(copy.personal.error);
     }
   }
 
   const displayedRating = hoveredRating || rating;
+  const formErrorMessage = getFormErrorMessage(copy, formErrorCode);
 
   return (
     <Dialog
@@ -132,7 +220,12 @@ export function ReviewComposer() {
           </DialogHeader>
         </div>
 
-        <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 px-6 py-6 sm:px-7">
+        <form
+          ref={formRef}
+          onSubmit={handleSubmit}
+          noValidate
+          className="space-y-6 px-6 py-6 sm:px-7"
+        >
           <section aria-labelledby="review-course-heading">
             <h3 id="review-course-heading" className="text-sm font-semibold text-foreground">
               {copy.composer.aboutCourse}
@@ -141,50 +234,86 @@ export function ReviewComposer() {
               <label className="text-xs font-medium text-muted-foreground sm:col-span-2">
                 {copy.composer.courseName} <span className="text-primary">*</span>
                 <input
-                  required
+                  id="composer-course-name"
                   value={courseName}
                   onChange={(event) => handleCourseNameChange(event.target.value)}
-
+                  maxLength={200}
                   list="course-suggestions"
                   placeholder={copy.composer.courseNamePlaceholder}
-                  className={fieldClassName}
+                  className={cn(fieldClassName, fieldErrors.courseName && "border-warning")}
+                  {...getFieldErrorProps(
+                    "composer-course-name-error",
+                    Boolean(fieldErrors.courseName),
+                  )}
                 />
                 <datalist id="course-suggestions">
                   {courses.map((course) => (
                     <option key={course.id} value={getCourseTitle(course, language)} />
                   ))}
                 </datalist>
+                <FieldError
+                  id="composer-course-name-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.courseName)}
+                />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
                 {copy.composer.platform} <span className="text-primary">*</span>
                 <input
-                  required
+                  id="composer-platform"
                   value={platform}
-                  onChange={(event) => setPlatform(event.target.value)}
-
+                  onChange={(event) => {
+                    setPlatform(event.target.value);
+                    clearFieldError("platform");
+                  }}
+                  maxLength={100}
                   placeholder={copy.composer.platformPlaceholder}
-                  className={fieldClassName}
+                  className={cn(fieldClassName, fieldErrors.platform && "border-warning")}
+                  {...getFieldErrorProps("composer-platform-error", Boolean(fieldErrors.platform))}
+                />
+                <FieldError
+                  id="composer-platform-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.platform)}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
                 {copy.composer.instructor}
                 <input
+                  id="composer-instructor"
                   value={instructor}
-                  onChange={(event) => setInstructor(event.target.value)}
-
+                  onChange={(event) => {
+                    setInstructor(event.target.value);
+                    clearFieldError("instructor");
+                  }}
+                  maxLength={150}
                   placeholder={copy.composer.instructorPlaceholder}
-                  className={fieldClassName}
+                  className={cn(fieldClassName, fieldErrors.instructor && "border-warning")}
+                  {...getFieldErrorProps(
+                    "composer-instructor-error",
+                    Boolean(fieldErrors.instructor),
+                  )}
+                />
+                <FieldError
+                  id="composer-instructor-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.instructor)}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
                 {copy.composer.category}
                 <Select
                   value={category}
-                  onValueChange={(value) => setCategory(value as CourseCategory)}
+                  onValueChange={(value) => {
+                    setCategory(value as CourseCategory);
+                    clearFieldError("category");
+                  }}
                 >
                   <SelectTrigger
-                    className={fieldClassName}
+                    id="composer-category"
+                    className={cn(fieldClassName, fieldErrors.category && "border-warning")}
                     aria-label={copy.composer.categoryLabel}
+                    {...getFieldErrorProps(
+                      "composer-category-error",
+                      Boolean(fieldErrors.category),
+                    )}
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -196,17 +325,30 @@ export function ReviewComposer() {
                     ))}
                   </SelectContent>
                 </Select>
+                <FieldError
+                  id="composer-category-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.category)}
+                />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
                 {copy.composer.courseUrl}{" "}
                 <span className="font-normal">{copy.composer.optional}</span>
                 <input
+                  id="composer-course-url"
                   name="courseUrl"
                   type="url"
                   defaultValue={selectedCourse?.url ?? ""}
-
+                  onChange={() => clearFieldError("courseUrl")}
                   placeholder="https://…"
-                  className={fieldClassName}
+                  className={cn(fieldClassName, fieldErrors.courseUrl && "border-warning")}
+                  {...getFieldErrorProps(
+                    "composer-course-url-error",
+                    Boolean(fieldErrors.courseUrl),
+                  )}
+                />
+                <FieldError
+                  id="composer-course-url-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.courseUrl)}
                 />
               </label>
             </div>
@@ -229,17 +371,19 @@ export function ReviewComposer() {
                   onMouseLeave={() => setHoveredRating(0)}
                   role="group"
                   aria-label={copy.composer.overallRating}
+                  {...getFieldErrorProps("composer-rating-error", Boolean(fieldErrors.rating))}
                 >
                   {[1, 2, 3, 4, 5].map((value) => (
                     <button
                       key={value}
+                      id={`composer-rating-${value}`}
                       type="button"
                       onMouseEnter={() => setHoveredRating(value)}
                       onFocus={() => setHoveredRating(value)}
                       onBlur={() => setHoveredRating(0)}
                       onClick={() => {
                         setRating(value);
-                        setRatingError(false);
+                        clearFieldError("rating");
                       }}
                       aria-label={copy.composer.rateWith
                         .replace("{value}", String(value))
@@ -263,11 +407,10 @@ export function ReviewComposer() {
                     </button>
                   ))}
                 </div>
-                {ratingError ? (
-                  <p className="mt-1 text-xs text-warning" role="alert">
-                    {copy.composer.ratingError}
-                  </p>
-                ) : null}
+                <FieldError
+                  id="composer-rating-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.rating)}
+                />
               </div>
               <div>
                 <p className="text-xs font-medium text-muted-foreground">
@@ -277,12 +420,17 @@ export function ReviewComposer() {
                   className="mt-2 grid grid-cols-3 rounded-xl bg-background p-1"
                   role="group"
                   aria-label={copy.composer.courseStatus}
+                  {...getFieldErrorProps("composer-status-error", Boolean(fieldErrors.status))}
                 >
                   {(["Completado", "En curso", "Abandonado"] as const).map((item) => (
                     <button
                       key={item}
+                      id={`composer-status-${item.replace(/\s+/g, "-")}`}
                       type="button"
-                      onClick={() => setStatus(item)}
+                      onClick={() => {
+                        setStatus(item);
+                        clearFieldError("status");
+                      }}
                       aria-pressed={status === item}
                       className={cn(
                         "rounded-lg px-2 py-2 text-[11px] font-medium transition-colors",
@@ -295,45 +443,73 @@ export function ReviewComposer() {
                     </button>
                   ))}
                 </div>
+                <FieldError
+                  id="composer-status-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.status)}
+                />
               </div>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-medium text-muted-foreground">
-                {copy.composer.prosLabel} <span className="text-primary">*</span>
+                {copy.composer.prosLabel}
                 <textarea
-                  required
-                  minLength={10}
+                  id="composer-pros"
                   name="pros"
+                  maxLength={2000}
                   defaultValue={selectedCourse?.ownerPros ?? ""}
+                  onChange={() => clearFieldError("pros")}
                   placeholder={copy.composer.prosPlaceholder}
-                  className={textAreaClassName}
+                  className={cn(textAreaClassName, fieldErrors.pros && "border-warning")}
+                  {...getFieldErrorProps("composer-pros-error", Boolean(fieldErrors.pros))}
+                />
+                <FieldError
+                  id="composer-pros-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.pros)}
                 />
               </label>
               <label className="text-xs font-medium text-muted-foreground">
-                {copy.composer.consLabel} <span className="text-primary">*</span>
+                {copy.composer.consLabel}
                 <textarea
-                  required
-                  minLength={10}
+                  id="composer-cons"
                   name="cons"
+                  maxLength={2000}
                   defaultValue={selectedCourse?.ownerCons ?? ""}
+                  onChange={() => clearFieldError("cons")}
                   placeholder={copy.composer.consPlaceholder}
-                  className={textAreaClassName}
+                  className={cn(textAreaClassName, fieldErrors.cons && "border-warning")}
+                  {...getFieldErrorProps("composer-cons-error", Boolean(fieldErrors.cons))}
+                />
+                <FieldError
+                  id="composer-cons-error"
+                  message={getFieldErrorMessage(copy, fieldErrors.cons)}
                 />
               </label>
             </div>
             <label className="mt-4 block text-xs font-medium text-muted-foreground">
               {copy.composer.commentLabel} <span className="text-primary">*</span>
               <textarea
-                required
-                minLength={20}
+                id="composer-comment"
                 name="comment"
+                maxLength={4000}
                 defaultValue={selectedCourse?.isExample ? "" : (selectedCourse?.verdict ?? "")}
+                onChange={() => clearFieldError("comment")}
                 placeholder={copy.composer.commentPlaceholder}
-                className={cn(textAreaClassName, "min-h-28")}
+                className={cn(
+                  textAreaClassName,
+                  "min-h-28",
+                  fieldErrors.comment && "border-warning",
+                )}
+                {...getFieldErrorProps("composer-comment-error", Boolean(fieldErrors.comment))}
+              />
+              <FieldError
+                id="composer-comment-error"
+                message={getFieldErrorMessage(copy, fieldErrors.comment)}
               />
             </label>
           </section>
+
+          <FormErrorAlert message={formErrorMessage} />
 
           <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-[11px] leading-4 text-muted-foreground">{copy.personal.ownerNote}</p>

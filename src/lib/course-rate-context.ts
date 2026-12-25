@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type { Course, NewReviewInput, Review } from "@/lib/courses";
+import type { SaveOwnerCourseResult } from "@/lib/form-errors";
 
 export interface CourseRateContextValue {
   courses: Course[];
@@ -12,7 +13,7 @@ export interface CourseRateContextValue {
   helpfulReviewIds: string[];
   isComposerOpen: boolean;
   composerCourseId: string | null;
-  addReview: (input: NewReviewInput) => Promise<string>;
+  addReview: (input: NewReviewInput) => Promise<SaveOwnerCourseResult>;
   toggleHelpful: (reviewId: string) => void;
   openReviewComposer: (courseId?: string) => void;
   closeReviewComposer: () => void;

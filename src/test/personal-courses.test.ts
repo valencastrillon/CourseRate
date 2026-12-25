@@ -101,15 +101,55 @@ beforeEach(() => {
 });
 describe("Personal course rules", () => {
   it("refuses course creation by a visitor before accessing the data", async () => {
-    await expect(saveOwnerCourse({ data: input })).rejects.toThrow("administradora");
+    await expect(saveOwnerCourse({ data: input })).resolves.toEqual({
+      ok: false,
+      code: "unauthorized",
+    });
     expect(db.from).not.toHaveBeenCalled();
     expect(db.insert).not.toHaveBeenCalled();
   });
   it("refuses course updates by a visitor", async () => {
-    await expect(saveOwnerCourse({ data: { ...input, courseId: "course" } })).rejects.toThrow(
-      "administradora",
-    );
+    await expect(saveOwnerCourse({ data: { ...input, courseId: "course" } })).resolves.toEqual({
+      ok: false,
+      code: "unauthorized",
+    });
     expect(db.update).not.toHaveBeenCalled();
+  });
+  it("returns typed validation field errors when saving an invalid owner course", async () => {
+    access.admin = true;
+    await expect(
+      saveOwnerCourse({
+        data: {
+          ...input,
+          courseName: "   ",
+          courseUrl: "ftp://example.com/course",
+          comment: "   corto   ",
+        },
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: "validation",
+      fieldErrors: {
+        courseName: "course_name_required",
+        courseUrl: "course_url_invalid",
+        comment: "verdict_too_short",
+      },
+    });
+    expect(db.insert).not.toHaveBeenCalled();
+  });
+  it("returns course_not_found when updating a missing course record", async () => {
+    access.admin = true;
+    db.update.mockImplementationOnce(() => ({
+      set: () => ({
+        where: () => ({
+          returning: async () => [],
+        }),
+      }),
+    }));
+    await expect(saveOwnerCourse({ data: { ...input, courseId: "missing" } })).resolves.toEqual({
+      ok: false,
+      code: "course_not_found",
+    });
   });
   it("refuses course deletion by a visitor", async () => {
     await expect(deleteOwnerCourse({ data: { courseId: "course" } })).rejects.toThrow(
@@ -119,8 +159,18 @@ describe("Personal course rules", () => {
   });
   it("replaces the owner's previous rating with exactly the new rating, not an average", async () => {
     access.admin = true;
-    await saveOwnerCourse({ data: { ...input, courseId: "course", rating: 5 } });
-    await saveOwnerCourse({ data: { ...input, courseId: "course", rating: 2 } });
+    await expect(
+      saveOwnerCourse({ data: { ...input, courseId: "course", rating: 5 } }),
+    ).resolves.toEqual({
+      ok: true,
+      courseId: "course",
+    });
+    await expect(
+      saveOwnerCourse({ data: { ...input, courseId: "course", rating: 2 } }),
+    ).resolves.toEqual({
+      ok: true,
+      courseId: "course",
+    });
     expect(db.row["rating"]).toBe(2);
     expect(db.row["is_example"]).toBe(false);
   });
@@ -180,7 +230,10 @@ describe("Personal course rules", () => {
     expect(rateBuckets.get("comment:203.0.113.10")).toBe(5);
     expect(rateBuckets.get("comment-global")).toBe(5);
 
-    await expect(publishComment({ data: payload })).rejects.toThrow(COMMENT_RATE_LIMIT_ERROR);
+    await expect(publishComment({ data: payload })).resolves.toEqual({
+      ok: false,
+      code: "rate_limit",
+    });
     expect(commentInserts).toHaveLength(5);
     expect(rateBuckets.get("comment-global")).toBe(5);
   });
@@ -192,7 +245,10 @@ describe("Personal course rules", () => {
       publishComment({
         data: { courseId: "course", author: "Ana", anonymous: false, comment: "Muy útil" },
       }),
-    ).rejects.toThrow(COMMENT_RATE_LIMIT_ERROR);
+    ).resolves.toEqual({
+      ok: false,
+      code: "rate_limit",
+    });
     expect(commentInserts).toHaveLength(0);
     expect(db.insert).not.toHaveBeenCalledWith(courseComments);
   });
@@ -211,8 +267,81 @@ describe("Personal course rules", () => {
     expect(rateBuckets.get("comment:none")).toBe(5);
     expect(rateBuckets.get("comment-global")).toBe(5);
 
-    await expect(publishComment({ data: payload })).rejects.toThrow(COMMENT_RATE_LIMIT_ERROR);
+    await expect(publishComment({ data: payload })).resolves.toEqual({
+      ok: false,
+      code: "rate_limit",
+    });
     expect(commentInserts).toHaveLength(5);
+  });
+  it("returns typed profanity, validation, honeypot, and course_not_found results for comments", async () => {
+    await expect(
+      publishComment({
+        data: {
+          courseId: "course",
+          author: "Bot",
+          anonymous: false,
+          comment: "hi",
+          website: "http://spam",
+        },
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(commentInserts).toHaveLength(0);
+
+    await expect(
+      publishComment({
+        data: { courseId: "course", author: "Ana", anonymous: false, comment: "     " },
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: "validation",
+      fieldErrors: { comment: "comment_too_short" },
+    });
+
+    await expect(
+      publishComment({
+        data: { courseId: "course", author: "Ana", anonymous: false, comment: "This is shit" },
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: "profanity",
+    });
+    expect(commentInserts).toHaveLength(0);
+
+    db.insert.mockImplementationOnce((table: unknown) => {
+      if (table === signInAttempts) {
+        return {
+          values: (val: { key: string }) => ({
+            onConflictDoUpdate: () => ({
+              returning: async () => {
+                const next = (rateBuckets.get(val.key) ?? 0) + 1;
+                rateBuckets.set(val.key, next);
+                return [{ attempts: next }];
+              },
+            }),
+          }),
+        };
+      }
+      return { values: async () => undefined };
+    });
+    const origInsert = db.insert.getMockImplementation();
+    db.insert.mockImplementation((table: unknown) => {
+      if (table === courseComments) {
+        return {
+          values: async () => {
+            throw new Error("FK violation");
+          },
+        };
+      }
+      return origInsert!(table);
+    });
+    await expect(
+      publishComment({
+        data: { courseId: "missing", author: "Ana", anonymous: false, comment: "Muy buen curso" },
+      }),
+    ).resolves.toEqual({
+      ok: false,
+      code: "course_not_found",
+    });
   });
   it("identifies comment rate-limit errors for UI localization", () => {
     expect(isCommentRateLimitError(new Error(COMMENT_RATE_LIMIT_ERROR))).toBe(true);

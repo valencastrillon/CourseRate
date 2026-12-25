@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { count, desc, eq } from "drizzle-orm";
+import { ownerCourseSchema, visitorCommentSchema } from "./personal-courses";
 import {
-  COMMENT_RATE_LIMIT_ERROR,
-  ownerCourseSchema,
-  visitorCommentSchema,
-} from "./personal-courses";
+  mapCommentIssues,
+  mapOwnerCourseIssues,
+  type PublishCommentResult,
+  type SaveOwnerCourseResult,
+} from "./form-errors";
 
 export const getCatalog = createServerFn({ method: "GET" })
   .inputValidator(z.object({ offset: z.number().int().min(0) }))
@@ -32,45 +34,58 @@ export const getCatalog = createServerFn({ method: "GET" })
     return {
       courses: mapped,
       nextOffset:
-        mapped.length && data.offset + mapped.length < total
-          ? data.offset + mapped.length
-          : null,
+        mapped.length && data.offset + mapped.length < total ? data.offset + mapped.length : null,
     };
   });
 
 export const saveOwnerCourse = createServerFn({ method: "POST" })
-  .inputValidator(ownerCourseSchema)
-  .handler(async ({ data }) => {
+  .inputValidator(z.unknown())
+  .handler(async ({ data }): Promise<SaveOwnerCourseResult> => {
     const { requireAdministrator } = await import("./admin.server");
-    await requireAdministrator();
+    try {
+      await requireAdministrator();
+    } catch {
+      return { ok: false, code: "unauthorized" };
+    }
+    const parsed = ownerCourseSchema.safeParse(data);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        code: "validation",
+        fieldErrors: mapOwnerCourseIssues(parsed.error),
+      };
+    }
+    const valid = parsed.data;
     const { db } = await import("@/db");
     const { courses } = await import("../../drizzle/schema");
     const row = {
-      title: data.courseName,
-      platform: data.platform,
-      instructor: data.instructor,
-      category: data.category,
-      rating: data.rating,
-      status: data.status,
-      pros: data.pros,
-      cons: data.cons,
-      verdict: data.comment,
-      url: data.courseUrl ?? "",
+      title: valid.courseName,
+      platform: valid.platform,
+      instructor: valid.instructor,
+      category: valid.category,
+      rating: valid.rating,
+      status: valid.status,
+      pros: valid.pros,
+      cons: valid.cons,
+      verdict: valid.comment,
+      url: valid.courseUrl ?? "",
       is_example: false,
       example_rating: null,
     };
-    if (data.courseId) {
+    if (valid.courseId) {
       const [updated] = await db
         .update(courses)
         .set(row)
-        .where(eq(courses.id, data.courseId))
+        .where(eq(courses.id, valid.courseId))
         .returning({ id: courses.id });
-      if (!updated) throw new Error("No se pudo actualizar el curso.");
-      return updated.id;
+      if (!updated) {
+        return { ok: false, code: "course_not_found" };
+      }
+      return { ok: true, courseId: updated.id };
     }
     const id = crypto.randomUUID();
     await db.insert(courses).values({ ...row, id });
-    return id;
+    return { ok: true, courseId: id };
   });
 
 export const deleteOwnerCourse = createServerFn({ method: "POST" })
@@ -124,11 +139,49 @@ export const getCourseComments = createServerFn({ method: "GET" })
   });
 
 const BLOCKED_WORDS = [
-  "puta", "puto", "putas", "putos", "mierda", "cabron", "cabrona", "pendejo", "pendeja",
-  "idiota", "imbecil", "estupido", "estupida", "marica", "maricon", "malparido", "malparida",
-  "gonorrea", "hijueputa", "hp", "verga", "chimba", "culo", "coño", "joder", "follar",
-  "chingar", "pinche", "zorra", "perra", "bastardo", "bastarda", "carajo", "gilipollas",
-  "capullo", "soplapollas", "fuck", "shit", "bitch", "asshole", "bastard", "dick", "cunt",
+  "puta",
+  "puto",
+  "putas",
+  "putos",
+  "mierda",
+  "cabron",
+  "cabrona",
+  "pendejo",
+  "pendeja",
+  "idiota",
+  "imbecil",
+  "estupido",
+  "estupida",
+  "marica",
+  "maricon",
+  "malparido",
+  "malparida",
+  "gonorrea",
+  "hijueputa",
+  "hp",
+  "verga",
+  "chimba",
+  "culo",
+  "coño",
+  "joder",
+  "follar",
+  "chingar",
+  "pinche",
+  "zorra",
+  "perra",
+  "bastardo",
+  "bastarda",
+  "carajo",
+  "gilipollas",
+  "capullo",
+  "soplapollas",
+  "fuck",
+  "shit",
+  "bitch",
+  "asshole",
+  "bastard",
+  "dick",
+  "cunt",
 ];
 
 function containsProfanity(text: string): boolean {
@@ -145,15 +198,29 @@ function containsProfanity(text: string): boolean {
 }
 
 export const publishComment = createServerFn({ method: "POST" })
-  .inputValidator(visitorCommentSchema)
-  .handler(async ({ data }) => {
+  .inputValidator(z.unknown())
+  .handler(async ({ data }): Promise<PublishCommentResult> => {
     // Honeypot: silently ignore bot submissions
-    const honeypot = (data as { website?: string }).website;
-    if (honeypot && honeypot.trim().length > 0) {
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "website" in data &&
+      typeof (data as { website?: unknown }).website === "string" &&
+      (data as { website: string }).website.trim().length > 0
+    ) {
       return { ok: true };
     }
-    if (containsProfanity(data.author) || containsProfanity(data.comment)) {
-      throw new Error("Tu comentario contiene lenguaje inapropiado y no puede ser publicado.");
+    const parsed = visitorCommentSchema.safeParse(data);
+    if (!parsed.success) {
+      return {
+        ok: false,
+        code: "validation",
+        fieldErrors: mapCommentIssues(parsed.error),
+      };
+    }
+    const valid = parsed.data;
+    if (containsProfanity(valid.author) || containsProfanity(valid.comment)) {
+      return { ok: false, code: "profanity" };
     }
     const { checkRateLimits, getClientIp } = await import("./rate-limit.server");
     const allowed = await checkRateLimits([
@@ -161,18 +228,18 @@ export const publishComment = createServerFn({ method: "POST" })
       { key: "comment-global", limit: 50, windowMs: 60 * 60 * 1000 },
     ]);
     if (!allowed) {
-      throw new Error(COMMENT_RATE_LIMIT_ERROR);
+      return { ok: false, code: "rate_limit" };
     }
     const { db } = await import("@/db");
     const { courseComments } = await import("../../drizzle/schema");
     try {
       await db.insert(courseComments).values({
-        course_id: data.courseId,
-        author: data.author,
-        comment: data.comment,
+        course_id: valid.courseId,
+        author: valid.author,
+        comment: valid.comment,
       });
     } catch {
-      throw new Error("No se pudo publicar el comentario. Comprueba que el curso existe.");
+      return { ok: false, code: "course_not_found" };
     }
     return { ok: true };
   });
@@ -183,11 +250,7 @@ export const getCourseData = createServerFn({ method: "GET" })
     const { db } = await import("@/db");
     const { courses } = await import("../../drizzle/schema");
     const { mapCourse } = await import("./catalog.server");
-    const [row] = await db
-      .select()
-      .from(courses)
-      .where(eq(courses.id, data.courseId))
-      .limit(1);
+    const [row] = await db.select().from(courses).where(eq(courses.id, data.courseId)).limit(1);
     return row
       ? mapCourse({
           ...row,
