@@ -545,6 +545,10 @@ export function filterCourses(
   const minRating = Math.max(0, Math.min(5, options.minRating ?? 0));
 
   return courses.filter((course) => {
+    if (category !== "Todas" && course.category !== category) return false;
+    if (!(course.rating >= minRating)) return false;
+    if (query.length === 0) return true;
+
     const searchable = normalizeSearchText(
       [
         course.title,
@@ -555,9 +559,7 @@ export function filterCourses(
         options.getLocalizedSearchText?.(course) ?? "",
       ].join(" "),
     );
-    const matchesQuery = query.length === 0 || searchable.includes(query);
-    const matchesCategory = category === "Todas" || course.category === category;
-    return matchesQuery && matchesCategory && course.rating >= minRating;
+    return searchable.includes(query);
   });
 }
 
