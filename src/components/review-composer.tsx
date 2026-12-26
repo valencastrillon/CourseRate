@@ -251,7 +251,6 @@ export function ReviewComposer() {
                   value={courseName}
                   onChange={(event) => handleCourseNameChange(event.target.value)}
                   maxLength={200}
-                  list="course-suggestions"
                   placeholder={copy.composer.courseNamePlaceholder}
                   className={cn(fieldClassName, fieldErrors.courseName && "border-warning")}
                   {...getFieldErrorProps(
@@ -259,11 +258,6 @@ export function ReviewComposer() {
                     Boolean(fieldErrors.courseName),
                   )}
                 />
-                <datalist id="course-suggestions">
-                  {courses.map((course) => (
-                    <option key={course.id} value={getCourseTitle(course, language)} />
-                  ))}
-                </datalist>
                 <FieldError
                   id="composer-course-name-error"
                   message={getFieldErrorMessage(copy, fieldErrors.courseName)}
